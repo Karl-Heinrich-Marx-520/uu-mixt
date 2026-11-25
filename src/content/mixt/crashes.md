@@ -512,7 +512,7 @@ static int copy_params(struct dm_ioctl __user *user, struct dm_ioctl *param_kern
 	if (copy_from_user(param_kernel, user, minimum_data_size))
 		return -EFAULT;
 
-	if (param_kernel->data_size < minimum_data_size)  //要求user -> data_size >= data_size
+	if (param_kernel->data_size < minimum_data_size)  //要求user -> data_size >= 0x131
 		return -EINVAL;
 
 	secure_data = param_kernel->flags & DM_SECURE_DATA_FLAG;
@@ -569,7 +569,7 @@ bad:
 > `minimum_data_size`在该环境下**固定为0x131**
 >
 > ```c
-> if (param_kernel->data_size < minimum_data_size)  //要求user -> data_size >= data_size
+> if (param_kernel->data_size < minimum_data_size)  //要求user -> data_size >= 0x131
 > 		return -EINVAL;
 > ```
 
@@ -682,6 +682,7 @@ int main(){
         return 0;
 }
 ```
+
 
 
 
