@@ -3,13 +3,14 @@ title: "😐"
 slug: crashes
 description: "实际上没有任何意义的crashes，因为是第一次就传上来了(?"
 date: 2026-11-25
+updated: 2026-11-25
 author: mixt
 category: 无
 tags: [Linux kernel]
 featured: false
 draft: false
 ---
-# 利用syzkaller挖到的那些无意义crashes
+# 利用syzkaller扫到的那些无意义crashes
 
 ![syzkaller](/images/mixt/syzkaller.png)
 
@@ -681,6 +682,7 @@ int main(){
         return 0;
 }
 ```
+
 
 
 
