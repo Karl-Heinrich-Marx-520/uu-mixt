@@ -649,7 +649,9 @@ static void *get_result_buffer(struct dm_ioctl *param, size_t param_size,
 
 这意味着`kvmalloc`拿到的最小`object`也是取自`kmalloc - 512`，即使溢出也只能发生在`object`内部
 
-**所以这一切的一切都源自于`kvmalloc`的误判**，这根本不算是什么漏洞😡
+**所以这一切的一切都源自于`kasan`的误判**，这根本不算是什么漏洞😡
+
+> 或者说是利用价值超级无敌低的漏洞
 
 而更重要的是，这一切的一切都需要打开`/dev/mapper`下的设备，这样我们才能走`dm-ioctl`
 
@@ -682,6 +684,7 @@ int main(){
         return 0;
 }
 ```
+
 
 
 
