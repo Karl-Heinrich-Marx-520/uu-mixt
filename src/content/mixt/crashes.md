@@ -1,5 +1,5 @@
 ---
-title: "一次crashes分析"
+title: "😐"
 slug: crashes
 description: "实际上没有任何意义的crashes，因为费了些功夫就传上来了。。。"
 date: 2026-11-25
@@ -9,4 +9,5 @@ tags: [Linux kernel]
 featured: false
 draft: true
 ---
+
 
