@@ -653,7 +653,7 @@ static void *get_result_buffer(struct dm_ioctl *param, size_t param_size,
 
 > 或者说是利用价值超级无敌低的漏洞
 
-而更重要的是，这一切的一切都需要打开`/dev/mapper`下的设备，这样我们才能走`dm-ioctl`
+而更重要的是，它需要打开`/dev/mapper`下的设备，这样我们才能走`dm-ioctl`
 
 比如`/dev/mapper/control`，但`/dev/mapper/control`只有`root`权限能打开
 
@@ -684,6 +684,7 @@ int main(){
         return 0;
 }
 ```
+
 
 
 
