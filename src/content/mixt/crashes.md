@@ -11,9 +11,9 @@ draft: true
 ---
 # 利用syzkaller挖到的那些无意义crashes
 
-![image-20261124205455750](C:\Users\10935\AppData\Roaming\Typora\typora-user-images\image-20261124205455750.png)
+![syzkaller](/images/mixt/syzkaller.png)
 
-这是用`syzkaller`全随机扫出来的漏洞
+这些都是用`syzkaller`全随机扫出来的
 
 里面有一个`slab-out-of-bounds`并生成了C语言报告
 
@@ -259,7 +259,7 @@ static int list_devices(struct file *filp, struct dm_ioctl *param, size_t param_
 
 通过断点，可以发现漏洞触发时栈帧在`nl -> dev = 0`
 
-![image-20261124220720868](C:\Users\10935\AppData\Roaming\Typora\typora-user-images\image-20261124220720868.png)
+![crashes0_bt](/images/mixt/crashes0_bt.png)
 
 > `drivers/md/dm-ioctl.c:538 nl->dev = 0;	/* Flags no data */`
 
@@ -289,7 +289,7 @@ pwndbg> x/10gx 0xffff88800cd86000 + 0x138
 
 漏洞触发应该就是这里了
 
-![image-20261124223917178](C:\Users\10935\AppData\Roaming\Typora\typora-user-images\image-20261124223917178.png)
+![crashes0](/images/mixt/crashes0.png)
 
 此时内存的数据为随机值`\x24`，之后执行漏洞代码，越界写入8个`\x00`，触发越界写警告
 
@@ -681,5 +681,6 @@ int main(){
         return 0;
 }
 ```
+
 
 
