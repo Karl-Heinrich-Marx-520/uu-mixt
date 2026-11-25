@@ -7,7 +7,7 @@ author: mixt
 category: 无
 tags: [Linux kernel]
 featured: false
-draft: true
+draft: false
 ---
 # 利用syzkaller挖到的那些无意义crashes
 
@@ -681,6 +681,7 @@ int main(){
         return 0;
 }
 ```
+
 
 
 
