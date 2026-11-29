@@ -553,7 +553,7 @@ body.is-resizing { cursor: col-resize; user-select: none; }
   .toc.is-collapsed .toc-progress { margin-block: 7px 0; }
 }
 @media (max-width: 860px) {
-  .pet, .pet-drawer { display: none !important; }
+  html:has(body.article-page) .pet, html:has(body.article-page) .pet-drawer { display: none !important; }
 }
 @media (max-width: 480px) {
   .article-page .article-layout > article { padding-inline: 13px; }

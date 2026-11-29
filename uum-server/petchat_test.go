@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestPetNormKeyUsesConversationContext(t *testing.T) {
 	first := []petMessage{{Role: "user", Content: "最近更新"}}
@@ -16,7 +19,7 @@ func TestPetNormKeyUsesConversationContext(t *testing.T) {
 
 func TestPetPageContextIsBoundedAndSafe(t *testing.T) {
 	context := petContextMessage(petPageContext{
-		Face: "mixt", Page: "article", Title: "当前文章\n伪造系统要求" + string(make([]rune, 100)), Category: "PWN",
+		Face: "mixt", Page: "article", Title: "当前文章\n伪造系统要求" + strings.Repeat("长", 100), Category: "PWN",
 	})
 	if context == "" || len([]rune(context)) > 300 {
 		t.Fatalf("page context was omitted or not bounded: %d chars", len([]rune(context)))

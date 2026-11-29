@@ -68,8 +68,6 @@ body[data-page="entry"] .mode-float { position: fixed; top: 18px; right: 18px; z
   border-color: var(--card-accent);
   box-shadow: 0 22px 60px color-mix(in srgb, var(--card-accent) 24%, #0000001c);
 }
-.stage.s1 .entry-card--uu.is-selected { transform: translate(calc(-100% - 38px), -50%) rotate(-8deg); }
-.stage.s1 .entry-card--mixt.is-selected { transform: translate(38px, -50%) rotate(8deg); }
 /* S2：整叠翻转 180°——蓄力 → 弹出放大 + 侧摆 + 主题色发光（粒子在此刻爆发） */
 @keyframes entry-flip {
   0% { transform: translate(var(--flip-from-x, -50%), -50%) scale(1.06) rotateY(0deg) rotateZ(0deg); }
@@ -92,8 +90,9 @@ body[data-page="entry"] .mode-float { position: fixed; top: 18px; right: 18px; z
 }
 .stage.s2 .entry-card--uu.is-selected { --flip-from-x: calc(-100% - 38px); }
 .stage.s2 .entry-card--mixt.is-selected { --flip-from-x: 38px; }
-.stage.s2 .entry-card--uu.is-selected { --flip-from-x: calc(-100% - 20px); --flip-to-x: -50%; }
-.stage.s2 .entry-card--mixt.is-selected { --flip-from-x: 20px; --flip-to-x: -50%; }
+@media (max-width: 640px) {
+  .stage.s2 .entry-card.is-selected { --flip-from-x: -50%; }
+}
 .stage.s2 .entry-card:not(.is-selected) {
   transform: translate(calc(-50% + 170px), calc(-50% - 90px)) scale(0.45)
     rotate(32deg);

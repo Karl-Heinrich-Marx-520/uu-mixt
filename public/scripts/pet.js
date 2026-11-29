@@ -124,13 +124,13 @@
     var face = path[0] === "uu" || path[0] === "mixt" ? path[0] : "shared";
     var title = doc.querySelector("[data-pet-article-title], .hero-title, .entry-title, main h1");
     var category = doc.querySelector(".article-header .chip--cat, [data-post-category]");
-    var ctx = { face: face, page: path.length > 1 && path[1] === "posts" ? "article" : path.length ? path[1] : "home" };
+    var ctx = { face: face, page: path[1] === "posts" ? "article" : face !== "shared" ? path[1] || "home" : path[0] || "home" };
     if (title) ctx.title = title.textContent.trim().slice(0, 80);
     if (category) ctx.category = category.dataset.postCategory || category.textContent.trim();
     return ctx;
   })();
-  drawer.querySelectorAll("[data-pet-chips] button").forEach(function (button) {
-    if (pageContext.page === "article") {
+  drawer.querySelectorAll("[data-pet-chips] button").forEach(function (button, index) {
+    if (pageContext.page === "article" && index === 0) {
       button.dataset.q = "这篇文章主要讲了什么？";
       button.textContent = "聊聊这篇";
     }
@@ -458,26 +458,11 @@
     }).filter(function (item) { return item.score >= 5; }).sort(function (a, b) { return b.score - a.score; }).slice(0, limit);
   }
   function ragContext(q) {
-    var posts = store.raw();
-    if (!posts || !posts.length) return null;
-    var terms = bigrams(q);
-    if (!terms.length) return null;
-    var scored = posts.map(function (p) {
-      var title = p.title || "", desc = p.description || "", tags = (p.tags || []).join(" "),
-          cat = p.category || "", text = (p.text || "").slice(0, 1200);
-      var fields = [title, tags, cat, desc, text];
-      var sc = 0;
-      terms.forEach(function (term) {
-        if (term.length < 2) return;
-        fields.forEach(function (field) {
-          var haystack = field.toLowerCase(), needle = term.toLowerCase(), from = 0, at;
-          while ((at = haystack.indexOf(needle, from)) >= 0) { sc++; from = at + needle.length; }
-        });
-      });
-      return { p: p, sc: sc };
-    }).filter(function (x) { return x.sc >= 5; })
-      .sort(function (a, b) { return b.sc - a.sc; })
-      .slice(0, 4);
+    var scored = findPosts(q, 3).map(function (item) { return { p:item.post }; });
+    if (pageContext.page === "article" && /这篇|本文|当前文章|主要讲|总结/.test(q)) {
+      var current = (store.raw() || []).find(function (post) { return post.url === location.pathname; });
+      if (current) scored = [{p:current}];
+    }
     if (!scored.length) return null;
     return {
       count: scored.length,
@@ -485,7 +470,7 @@
         var p = x.p;
         return "《" + p.title + "》（" + p.author + " · " + (p.date || "") +
           (p.category ? " · 分类：" + p.category : "") + "）：" +
-          (p.description || (p.text || "").slice(0, 120)) + "\n正文摘录：" + (p.text || "").slice(0, 500) + "\n链接：" + (p.url || "");
+          (p.description || (p.text || "").slice(0, 120)) + "\n正文摘录：" + (p.text || "").slice(0, 350) + "\n链接：" + (p.url || "");
       }).join("\n")
     };
   }
@@ -505,7 +490,7 @@
       /* 明确告知本次无命中，防模型在没资料时凭空编造站内内容 */
       content += "\n\n【站内资料】本次检索没有命中站内文章——请只依据对话与你的系统设定回答；若问题超出博客范围，可爱地引导用户问站内话题。";
     }
-    var msgs = history.slice(-8).map(function (m) {
+    var msgs = history.slice(0, -1).slice(-8).map(function (m) {
       return { role: m.role === "user" ? "user" : "assistant", content: m.text };
     });
     msgs.push({ role: "user", content: content });
@@ -564,6 +549,7 @@
 
   /* ---------- 打字机（LLM 轨道：纯文本逐字输出） ---------- */
   var busy = false;                                /* 防并发：回答中禁发下一条 */
+  var responseVersion = 0;
   var typerTimer = null;                           /* 清空对话时需要能停掉进行中的打字 */
   function typewriter(text, done) {
     var m = doc.createElement("div");
@@ -593,6 +579,7 @@
   function respond(q) {
     if (busy) return;
     busy = true;
+    var version = ++responseVersion;
     if (status) status.textContent = "想一想怎么回答";
     drawer.classList.add("is-thinking");
     pushHistory("user", q);
@@ -603,6 +590,7 @@
     var fallbackDelay = 420 + Math.random() * 380; /* 规则轨道保留自然延迟 */
     var fell = false;
     function ruleFallback() {
+      if (version !== responseVersion) return;
       if (fell) return;
       fell = true;
       clearTimeout(thinkTimer);
@@ -618,10 +606,12 @@
     }
     var started = Date.now();
     askLLM(q).then(function (res) {
+      if (version !== responseVersion) return;
       if (res) {
         clearTimeout(thinkTimer);
         var wait = Math.max(0, 500 - (Date.now() - started));  /* 太快也缓一缓，像在思考 */
         setTimeout(function () {
+          if (version !== responseVersion) return;
           t.remove();
           lastVia = (res.via || "AI") + (res.ragCount ? " · 参考 " + res.ragCount + " 篇站内文章" : "");
           typewriter(res.text, function () {
@@ -671,7 +661,7 @@
       stopStroll();                                /* 滑行中开聊天框：就地停步，再定位对话栏 */
       playAction("is-hop");                        /* 打开聊天框：开心跳一下 */
       placeDrawer();
-      replayHistory();                             /* 先恢复历史（有则 greet 自然跳过） */
+      if (!log.children.length) replayHistory();
       greet();
       setTimeout(function () { input.focus(); }, 80);
     }
@@ -695,6 +685,7 @@
     respond(q);
   });
   drawer.querySelector(".pet-clear").addEventListener("click", function () {
+    responseVersion++;
     if (typerTimer) { clearInterval(typerTimer); typerTimer = null; }
     busy = false;
     drawer.classList.remove("is-thinking");
@@ -706,6 +697,7 @@
   });
   [].forEach.call(drawer.querySelectorAll("[data-pet-chips] button"), function (b) {
     b.addEventListener("click", function () {
+      if (busy) return;
       bubble(b.dataset.q, "me");
       respond(b.dataset.q);
     });
@@ -729,7 +721,7 @@
   (function idleLoop(first) {
     setTimeout(function () {
       /* 聊天框打开（正和你聊天）或被拖拽时不插 idle 小动作 */
-      if (!opened && !dragging && !dActive) {
+      if (!document.hidden && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !opened && !dragging && !dActive) {
         var pool = ["is-wiggle", "is-hop", "is-look", "is-flip"];
         playAction(pool[Math.floor(Math.random() * pool.length)]);
       }
@@ -754,7 +746,7 @@
     petImg.classList.remove("is-flipped");
   }
   function stroll() {
-    if (opened || dragging || dActive || strolling) return;
+    if (document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches || opened || dragging || dActive || strolling) return;
     var w = window.innerWidth, h = window.innerHeight;
     var r = pet.getBoundingClientRect();
     var nx = r.left + (Math.random() * 2 - 1) * (120 + Math.random() * 240);

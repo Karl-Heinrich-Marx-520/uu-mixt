@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { mkdir } from 'node:fs/promises';
 
 const base = process.env.UUM_PREVIEW_URL || 'http://127.0.0.1:4321';
+const output = process.env.UUM_REVIEW_DIR || 'D:/cppsoft/codex/ChatGPT/UU&Mixt!/验收/2026-11-29/桌宠与入口升级';
+await mkdir(output, {recursive:true});
 const browser = await chromium.launch({ channel: process.platform === 'win32' ? 'chrome' : undefined });
 const errors = [];
 function pass(name, value) { assert.ok(value, name); console.log('PASS', name); }
@@ -43,10 +46,12 @@ try {
   const entry = await browser.newPage({ viewport:{ width:1440, height:1000 } });
   await entry.goto(base + '/'); await entry.waitForLoadState('networkidle');
   pass('entry starts as a folded overlapping pair', await entry.locator('.stage.s0[data-entry-state="folded"]').count() === 1);
+  await entry.screenshot({path:output+'/entry-folded-opaque.png'});
   await entry.locator('.entry-card--uu').evaluate(e => e.click());
   await entry.waitForTimeout(600);
   pass('folded card faces are opaque', await entry.locator('.card-front').first().evaluate(e => { const c=getComputedStyle(e); return c.backgroundColor === 'rgb(21, 28, 42)' || c.backgroundColor === 'rgb(255, 255, 255)'; }));
-  await entry.screenshot({ path:process.env.UUM_REVIEW_DIR + '/entry-spread-desktop.png' });
+  await entry.screenshot({ path:output + '/entry-spread-desktop.png' });
+  pass('expanded desktop cards do not overlap', await entry.locator('.entry-card').evaluateAll(cards => { const [a,b]=cards.map(c=>c.getBoundingClientRect()); return a.right < b.left; }));
   const rotations = await entry.locator('.entry-card').evaluateAll(cards => cards.map(card => getComputedStyle(card).transform));
   pass('entry author cards have increased mirrored tilt', rotations.length === 2 && rotations[0] !== rotations[1]);
   const angle = await entry.locator('.entry-card--uu').evaluate(card => {
@@ -62,9 +67,14 @@ try {
   await mobileEntry.goto(base + '/'); await mobileEntry.waitForLoadState('networkidle');
   await mobileEntry.locator('.entry-card--uu').evaluate(e => e.click());
   await mobileEntry.waitForTimeout(600);
-  await mobileEntry.screenshot({ path:process.env.UUM_REVIEW_DIR + '/entry-spread-mobile.png' });
+  await mobileEntry.screenshot({ path:output + '/entry-spread-mobile.png' });
   const centers = await mobileEntry.locator('.entry-card').evaluateAll(cards => cards.map(card => { const r=card.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; }));
   pass('mobile expanded cards are stacked vertically', centers.length === 2 && Math.abs(centers[0].y-centers[1].y) > 400);
   await mobileEntry.close();
+  const mobileHome = await browser.newPage({viewport:{width:390,height:844}});
+  await mobileHome.goto(base+'/uu/'); await mobileHome.waitForLoadState('networkidle');
+  await mobileHome.locator('#pet').evaluate(el=>el.click());
+  pass('mobile homepage pet is visible', await mobileHome.locator('.pet-drawer').isVisible());
+  await mobileHome.close();
   pass('no uncaught browser errors', errors.length === 0);
 } finally { await browser.close(); }
