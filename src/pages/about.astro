@@ -9,6 +9,7 @@ import Layout from "../components/Layout.astro";
 import { published } from "../lib/content-layer";
 import authorUu from "../config/author-uu.json";
 import authorMixt from "../config/author-mixt.json";
+import { avatarUrl } from '../lib/appearance';
 
 const [uuPosts, mixtPosts] = await Promise.all([published("uu"), published("mixt")]);
 ---
@@ -39,14 +40,14 @@ const [uuPosts, mixtPosts] = await Promise.all([published("uu"), published("mixt
     <h2>两位作者</h2>
     <div class="about-authors">
       <a class="about-author" href="/uu/about/">
-        <img src="/assets/avatars/uu.jpg" alt="UU 的头像" width="56" height="56">
+        <img src={avatarUrl('uu')} alt="UU 的头像" width="56" height="56">
         <div>
           <b>UU</b>
           <p>唯一的工程实施者，也是内容作者。写 C++ 后端与网络编程，做 AI 集群拥塞控制的科研复现。</p>
         </div>
       </a>
       <a class="about-author" href="/mixt/about/">
-        <img src="/assets/avatars/mixt.jpg" alt="Mixt 的头像" width="56" height="56">
+        <img src={avatarUrl('mixt')} alt="Mixt 的头像" width="56" height="56">
         <div>
           <b>Mixt</b>
           <p>内容作者。主攻 PWN 二进制安全，写漏洞分析与 CTF writeup，不参与工程搭建。</p>

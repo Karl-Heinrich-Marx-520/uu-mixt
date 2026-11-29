@@ -14,6 +14,7 @@ import "katex/dist/katex.min.css";
 import categoriesUU from "../../../config/categories-uu.json";
 import categoriesMixt from "../../../config/categories-mixt.json";
 import { mermaidModuleUrl } from "../../../../scripts/mermaid-assets.mjs";
+import { avatarUrl } from '../../../lib/appearance';
 
 export async function getStaticPaths() {
   const faces: Face[] = ["uu", "mixt"];
@@ -31,8 +32,8 @@ const { post, face } = Astro.props;
 const d = post.data;
 const chars = charCount(post.body ?? "");
 const AUTHOR = {
-  uu: { name: "UU", avatar: "/assets/avatars/uu.jpg", other: "mixt", otherName: "Mixt" },
-  mixt: { name: "Mixt", avatar: "/assets/avatars/mixt.jpg", other: "uu", otherName: "UU" },
+  uu: { name: "UU", other: "mixt", otherName: "Mixt" },
+  mixt: { name: "Mixt", other: "uu", otherName: "UU" },
 } as const;
 const me = AUTHOR[face as Face];
 const other = AUTHOR[me.other as Face];
@@ -101,7 +102,7 @@ const publishedISO = d.date instanceof Date ? d.date.toISOString() : String(d.da
             : <span class="chip chip--cat">{d.category}</span>)}
           <h1>{d.title}</h1>
           <div class="article-meta">
-            <span class="author"><img src={me.avatar} alt="" width="26" height="26">{me.name}</span>
+            <span class="author"><img src={avatarUrl(face as Face)} alt="" width="26" height="26">{me.name}</span>
             <span class="dot" aria-hidden="true">|</span>
             <time datetime={formatDate(d.date)}>{formatDate(d.date)}</time>
             <span class="dot" aria-hidden="true">|</span>

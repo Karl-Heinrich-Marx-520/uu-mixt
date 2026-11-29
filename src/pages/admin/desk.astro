@@ -287,11 +287,26 @@ import "../../styles/admin.css";
 
         <!-- 设置：个人简介 / 在做什么 / 技术栈（存 src/config/author-<面>.json，只能改自己那面） -->
         <div class="admin-panel" data-panel-body="settings">
+          <section class="admin-editor admin-appearance" aria-labelledby="appearance-title">
+            <h2 id="appearance-title">头像与首页背景</h2>
+            <p class="admin-hint">仅修改自己的一面。选择图片后可预览，上传时自动压缩；上传完成后点击「构建发布」更新前台。</p>
+            <div class="admin-appearance-grid">
+              {['avatar', 'background'].map(kind => <div class={`admin-appearance-item admin-appearance-item--${kind}`} data-appearance={kind}>
+                <h3>{kind === 'avatar' ? '作者头像' : '首页背景'}</h3>
+                <img data-appearance-preview={kind} alt={kind === 'avatar' ? '头像预览' : '首页背景预览'}>
+                <p class="admin-hint">{kind === 'avatar' ? '建议使用正方形图片，完整保留画面。' : '建议使用横向大图，首页按屏幕比例铺满。'}</p>
+                <label class="admin-appearance-pick">选择图片<input type="file" accept="image/jpeg,image/png,image/webp" data-appearance-input={kind}></label>
+                <p class="admin-hint" data-appearance-file={kind}>支持 JPG、PNG、WebP，原图 ≤ 20MB。</p>
+                <button type="button" class="admin-btn admin-btn--primary" data-appearance-upload={kind} disabled>上传{kind === 'avatar' ? '头像' : '背景'}</button>
+                <p class="admin-toastline" data-appearance-message={kind} aria-live="polite"></p>
+              </div>)}
+            </div>
+          </section>
           <form class="admin-editor" data-bio-editor aria-label="个人设置" novalidate>
             <h2>个人设置</h2>
             <p class="admin-hint" style="margin:0 0 14px">
               展示在自己那一面的侧栏与作者页。保存即提交进仓库（<code data-author-file>src/config/author-.json</code>），
-              上线请点侧边菜单的「构建发布」按钮（约 1-2 分钟前台更新），不影响已发布文章。
+              上线请点侧边菜单的「构建发布」按钮（通常约 20-40 秒），不影响已发布文章。
             </p>
             <div class="admin-field">
               <label for="s-bio">简介文案（<span data-bio-count>0</span> / 200 字，必填）</label>
@@ -353,7 +368,8 @@ import "../../styles/admin.css";
   </div><!-- /.page-card -->
 
   <script is:inline src="/scripts/core.js"></script>
-  <script is:inline src="/scripts/admin/server.js?v=5"></script>
+  <script is:inline src="/scripts/admin/server.js?v=6"></script>
+  <script is:inline src="/scripts/admin/appearance.js?v=1" defer></script>
   <script is:inline src="/scripts/admin/desk.js?v=12"></script>
 </body>
 </html>

@@ -67,7 +67,7 @@ type Config struct {
 	MaxImageMB     int          `json:"maxImageMB"`     // 图片上限
 	Git            GitConfig    `json:"git"`
 	Pet            PetConfig    `json:"pet"`
-	Assist         AssistConfig `json:"assist"`     // 写作台 AI 摘要助手（决策 7.20）
+	Assist         AssistConfig `json:"assist"`        // 写作台 AI 摘要助手（决策 7.20）
 	RebuildScript  string       `json:"rebuildScript"` // 手动触发的服务器端构建脚本（决策 7.24）
 }
 
@@ -350,6 +350,10 @@ func (s *server) writeText(w http.ResponseWriter, r *http.Request, a *Author) {
 		return
 	}
 	data := []byte(req.Content)
+	if isAppearancePath(rel) {
+		s.fail(w, errForbidden)
+		return
+	}
 	if len(data) > s.cfg.MaxTextKB<<10 {
 		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{
 			"error": fmt.Sprintf("正文超过大小限制（413）：≤ %dKB。", s.cfg.MaxTextKB),
@@ -389,6 +393,10 @@ func (s *server) writeImage(w http.ResponseWriter, r *http.Request, a *Author) {
 		})
 		return
 	}
+	if isAppearancePath(rel) {
+		s.fail(w, errForbidden)
+		return
+	}
 	f, _, err := r.FormFile("file")
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "缺少文件字段 file。"})
@@ -426,6 +434,10 @@ func (s *server) handleDelete(w http.ResponseWriter, r *http.Request) {
 	rel, err := validateFile(a.Face, q.Get("path"))
 	if err != nil {
 		s.fail(w, err)
+		return
+	}
+	if isAppearancePath(rel) {
+		s.fail(w, errForbidden)
 		return
 	}
 	commit, warning, err := s.store.Delete(a.Face, rel, q.Get("message"), q.Get("sha"))
@@ -524,6 +536,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/verify", s.handleVerify)
 	mux.HandleFunc("/api/desk", s.handleDesk)
+	mux.HandleFunc("/api/appearance", s.handleAppearance)
 	mux.HandleFunc("/api/list", s.handleList)
 	mux.HandleFunc("/api/read", s.handleRead)
 	mux.HandleFunc("/api/write", s.handleWrite)

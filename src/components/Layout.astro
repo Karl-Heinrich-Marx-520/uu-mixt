@@ -18,6 +18,7 @@ import "../styles/article.css";
 import "../styles/pet.css";
 import "../styles/motion.css";
 import ThemeBoot from "./ThemeBoot.astro";
+import { backgroundUrl } from '../lib/appearance';
 
 interface Props {
   face: "uu" | "mixt" | "shared";
@@ -99,7 +100,7 @@ const ogImageURL = new URL(ogImage || "/og-default.jpg", SITE_ROOT).href;
   <meta name="twitter:title" content={title}>
   {description && <meta name="twitter:description" content={description}>}
   <meta name="twitter:image" content={ogImageURL}>
-  {hasHero && <link rel="preload" as="image" href={`/assets/bg/bg-${face}.jpg`}>}
+  {hasHero && face !== 'shared' && <link rel="preload" as="image" href={backgroundUrl(face)}>}
   {/* RSS 自动发现（PRD 5.4）：面页给该面的 feed，共享页给全站合流 feed */}
   <link
     rel="alternate"
@@ -119,7 +120,7 @@ const ogImageURL = new URL(ogImage || "/og-default.jpg", SITE_ROOT).href;
     } catch (e) {}
   </script>
 </head>
-<body data-face={face} data-flip-to={flipTo} class={bodyClasses || undefined}>
+<body data-face={face} data-flip-to={flipTo} class={bodyClasses || undefined} style={hasHero && face !== 'shared' ? `--face-bg-img: url("${backgroundUrl(face)}")` : undefined}>
 
   <a class="skip-link" href="#main">跳到正文</a>
 

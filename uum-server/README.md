@@ -13,6 +13,8 @@ Go 标准库零依赖单二进制，只监听 `127.0.0.1`，公网入口仅 Ngin
 | `GET /api/list?path=` | 列目录 → `[{name,path,sha,type}]` | Bearer token |
 | `GET /api/read?path=` | 读文件 → `{content, sha}`；404=不存在 | Bearer token |
 | `POST /api/write` | 写文件：JSON 文本 / multipart 图片 | Bearer token |
+| `GET /api/appearance` | 读取本人头像、首页背景的预览与版本 SHA | Bearer token |
+| `POST /api/appearance` | 上传本人头像或首页背景（multipart） | Bearer token |
 | `DELETE /api/file?path=&sha=&message=` | 删文件（sha 乐观锁） | Bearer token |
 | `POST /api/pet/chat` | 桌宠 LLM 转发（OpenAI 兼容 messages） | 无（IP 限流+日配额） |
 | `POST /api/chat` | 同上的兼容别名（pet.js 切换后移除） | 同上 |
@@ -22,6 +24,18 @@ Go 标准库零依赖单二进制，只监听 `127.0.0.1`，公网入口仅 Ngin
 `src/content/<face>/**` + `src/config/categories-<face>.json` + `src/data/friends.json`（站点级）+
 `public/images/<face>/**`；拒绝 `..` / 绝对路径 / 反斜杠 / 符号链接；
 Markdown ≤ 200KB、图片 ≤ 2MB；写/删即 `git commit` 并 push 到主库（失败仅告警不阻塞作者）。
+
+### 头像与首页背景
+
+工作台「个人设置」提供独立的选图、预览和上传操作，不会提交或清除旁边未保存的简介。前端接受 JPG、PNG、WebP 原图（≤ 20MB），自动转为 JPEG，头像长边 ≤ 640 px、背景长边 ≤ 2400 px，并压缩到 ≤ 400KB。画面完整保留；背景在首页按屏幕比例铺满。
+
+`GET /api/appearance` 返回 `{avatar:{sha,preview},background:{sha,preview}}`，`preview` 为 JPEG data URL，响应禁止缓存。读取仓库当前图片，因此上传后尚未构建也能看到最新预览。
+
+`POST /api/appearance` 接收 `kind=avatar|background`、`sha` 和二进制 `file`，不接受 `face` 或 `path`。作者由 token 确定，服务端只写入 `public/assets/avatars/<face>.jpg` 或 `public/assets/bg/bg-<face>.jpg`。接口验证 JPEG 完整性、≤ 400KB、单边 ≤ 4096 px、总像素 ≤ 1600 万；SHA 不匹配返回 409。通用写入和删除接口禁止修改这两个资源，不能绕过图片校验。入口页共用背景不属于本接口。
+
+上传成功即提交并推送主库，仍需点击「构建发布」更新前台。前台头像和首页背景使用随图片内容变化的版本参数，避免固定文件名的缓存造成换图后仍显示旧图。
+
+服务端回归执行 `go test ./...` 与 `go vet ./...`。前端上传验收执行项目根目录的 `npm run selftest:appearance`；默认预览为 `127.0.0.1:4321`，测试 API 为 `127.0.0.1:8789`，支持用 `UUM_PREVIEW_URL`、`UUM_TEST_API` 覆盖。测试只连接独立的 mock 服务，不使用线上作者凭据。
 
 ## 本地自测（mock 模式，不碰 git）
 

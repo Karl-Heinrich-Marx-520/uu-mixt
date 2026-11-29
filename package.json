@@ -12,6 +12,7 @@
     "selftest": "node scripts/selftest-core.mjs && node scripts/selftest-article.mjs && node scripts/selftest-reading.mjs && node scripts/selftest-flip.mjs && node scripts/selftest-markdown.mjs",
     "selftest:browser": "node scripts/selftest-browser.mjs",
     "selftest:motion": "node scripts/selftest-motion-browser.mjs",
+    "selftest:appearance": "node scripts/selftest-appearance-browser.mjs",
     "verify": "npm run build:local && npm run selftest && node scripts/check-pages.mjs",
     "audit:assets": "node scripts/scan-orphan-images.mjs",
     "audit:content": "node scripts/audit-content.mjs",

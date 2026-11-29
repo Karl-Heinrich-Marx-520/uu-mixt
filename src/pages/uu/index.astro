@@ -10,6 +10,7 @@ import CategoryFilter from "../../components/CategoryFilter.astro";
 import { published, faceTags, categories } from "../../lib/content-layer";
 import { charCount, formatWords, formatDate, daysSince, humanUptime, humanAgo } from "../../lib/format";
 import author from "../../config/author-uu.json";
+import { avatarUrl } from '../../lib/appearance';
 
 const face = "uu" as const;
 const posts = await published(face);
@@ -44,7 +45,7 @@ const github = "https://github.com/Karl-Heinrich-Marx-520";
       <aside class="home-side" aria-label="作者与站点信息">
         <!-- 作者卡片（PRD 4.4 作者身份区） -->
         <section class="side-card author-card">
-          <img class="side-avatar" src="/assets/avatars/uu.jpg" alt="UU 的头像" width="88" height="88">
+          <img class="side-avatar" src={avatarUrl(face)} alt="UU 的头像" width="88" height="88">
           <h2 class="side-name">UU <span class="face-tag">这一面</span></h2>
           <p class="side-bio">{author.bio}</p>
           <div class="side-stats" aria-label="文章统计">

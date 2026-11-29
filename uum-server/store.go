@@ -11,6 +11,7 @@
 	      src/config/categories-<face>.json  本人分类配置
 	      src/data/friends.json          站点级友链（决策 7.16，两位作者都可维护）
 	      public/images/<face>/**        本人面图片
+	      public/assets/avatars/<face>.jpg / public/assets/bg/bg-<face>.jpg 本人外观图片（仅 /api/appearance 写入）
 	  · 拒绝 ..、绝对路径、反斜杠、符号链接（含父目录链上的符号链接逃逸）
 	  · sha 乐观锁：git blob SHA-1，409 = 内容已被另一端修改
 	==========================================================================
@@ -80,6 +81,8 @@ func allowedPath(face, clean string, isDir bool) bool {
 	case clean == "src/config/author-"+face+".json": // 作者简介与个人标签（决策 7.21，只能改自己那面）
 		return true
 	case clean == "src/data/friends.json": // 站点级共享数据（决策 7.16）
+		return true
+	case clean == appearancePath(face, "avatar") || clean == appearancePath(face, "background"):
 		return true
 	case strings.HasPrefix(clean, imagesDir+"/"):
 		return true

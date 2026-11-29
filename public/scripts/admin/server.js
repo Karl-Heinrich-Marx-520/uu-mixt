@@ -456,6 +456,32 @@
       });
     },
 
+    /** 作者头像和首页背景：服务端根据当前登录身份生成路径。 */
+    async getAppearance() {
+      if (mock) {
+        var store = mockStore(), face = getSession().face;
+        return {
+          avatar: store['appearance:' + face + ':avatar'] || { sha:'', preview:'/assets/avatars/' + face + '.jpg' },
+          background: store['appearance:' + face + ':background'] || { sha:'', preview:'/assets/bg/bg-' + face + '.jpg' },
+        };
+      }
+      return request('/api/appearance');
+    },
+    async uploadAppearance(kind, file, sha) {
+      if (mock) {
+        var preview = await new Promise(function (resolve, reject) {
+          var reader = new FileReader(); reader.onload = function () { resolve(reader.result); }; reader.onerror = reject; reader.readAsDataURL(file);
+        });
+        var store = mockStore(), key = 'appearance:' + getSession().face + ':' + kind;
+        if ((store[key] && store[key].sha || '') !== (sha || '')) throw new Error('内容已被另一端修改（409）：请重新选择图片后重试。');
+        var next = 'mock-' + Date.now();
+        store[key] = { sha:next, preview:preview }; mockWrite(store);
+        return { ok:true, sha:next, commit:'mock' };
+      }
+      var fd = new FormData(); fd.append('kind',kind); fd.append('sha',sha || ''); fd.append('file',file,'appearance.jpg');
+      return request('/api/appearance', { method:'POST', body:fd });
+    },
+
     /** 上传二进制（图片）：multipart 直传，落 public/images/<face>/；
         不带 sha（媒体面板不跟踪图片 sha，服务器允许同名覆盖）。 */
     async uploadBinary(path, base64, message) {

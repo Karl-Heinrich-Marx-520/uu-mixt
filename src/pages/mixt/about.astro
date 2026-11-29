@@ -6,6 +6,7 @@
 import Layout from "../../components/Layout.astro";
 import { categories, categoryCount, published } from "../../lib/content-layer";
 import author from "../../config/author-mixt.json";
+import { avatarUrl } from '../../lib/appearance';
 
 const face = "mixt" as const;
 const cats = categories(face);
@@ -30,7 +31,7 @@ const catWithCount = await Promise.all(
   </Fragment>
 
   <section class="author-hero" aria-label="作者信息">
-    <img src="/assets/avatars/mixt.jpg" alt="Mixt 的头像">
+    <img src={avatarUrl(face)} alt="Mixt 的头像">
     <div>
       <h1>Mixt</h1>
       <p class="author-dir">{author.tags.join(" · ")}</p>

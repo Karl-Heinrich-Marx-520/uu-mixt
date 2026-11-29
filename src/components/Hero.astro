@@ -15,11 +15,12 @@ interface Props {
 }
 const { face, name, tagline, count = 0 } = Astro.props;
 import "../styles/home-refresh.css";
+import { avatarUrl } from '../lib/appearance';
 ---
 <section class="hero" aria-label={`${name} 的一面 · 封面`}>
   <div class="hero-bg" aria-hidden="true"></div>
   <div class="hero-inner">
-    <img src={`/assets/avatars/${face}.jpg`} alt={`${name} 的头像`} width="96" height="96">
+    <img src={avatarUrl(face)} alt={`${name} 的头像`} width="96" height="96">
     <h1 class="hero-title">{name}<span class="hero-period">.</span></h1>
     <p class="hero-tagline">{tagline}</p>
     <p class="hero-description">{face === "uu" ? "从源码到系统，把每一次探索写成笔记。" : "在二进制的细节里，发现系统的另一种可能。"}</p>

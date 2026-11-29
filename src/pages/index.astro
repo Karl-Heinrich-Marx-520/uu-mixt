@@ -16,6 +16,7 @@ import { formatDate } from "../lib/format";
 import friends from "../data/friends.json";
 import authorUu from "../config/author-uu.json";
 import authorMixt from "../config/author-mixt.json";
+import { avatarUrl } from '../lib/appearance';
 
 /* 友链数据（PRD E8）：构建期读 src/data/friends.json 内联进页面，friends.js 只读不请求。
    `<` 转义为 \u003c，防止数据里出现 </script> 截断标签。 */
@@ -94,7 +95,7 @@ const cards = await Promise.all(
       {cards.map((c) => (
         <a class={`entry-card entry-card--${c.key}`} href={`/${c.key}/`} data-face={c.key}>
           <span class="card-front">
-            <img class="avatar" src={`/assets/avatars/${c.key}.jpg`} alt={`${c.name} 的头像`} width="86" height="86">
+            <img class="avatar" src={avatarUrl(c.key)} alt={`${c.name} 的头像`} width="86" height="86">
             <span class="name">{c.name}</span>
             <p class="dir">{c.dir}</p>
             <span class="card-divider" aria-hidden="true"></span>
