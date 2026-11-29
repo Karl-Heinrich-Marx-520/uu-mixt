@@ -1,9 +1,9 @@
 /* ==========================================================================
    UU&Mixt · reading.js（文章页阅读辅助，2026-10-06）
-   职责：① 阅读进度条 ② 正文图片点击放大（lightbox）③ 标题锚点链接
+   职责：阅读进度条、标题锚点链接；图片查看器由 article-images.js 负责。
    约束：
    · 零依赖、原生 ES5 语法，接管失败也不影响阅读（全部包 try / 判空）
-   · 浮动层（进度条、lightbox）挂 documentElement 而不是 body —— AGENTS 踩坑 16：
+   · 浮动层（进度条）挂 documentElement 而不是 body —— AGENTS 踩坑 16：
      body 上的 transform/filter 会让它成为 fixed 的包含块，浮动组件会被钉到页底
    · 滚动监听走 requestAnimationFrame 节流 + passive
    ========================================================================== */
@@ -49,63 +49,9 @@
     update();
   })();
 
-  /* ---------- 2. 正文图片点击放大（支持左右切换 / Esc 关闭） ---------- */
-  (function () {
-    var imgs = [].slice.call(doc.querySelectorAll(".prose img"));
-    if (!imgs.length) return;
-
-    var box = doc.createElement("div");
-    box.className = "lightbox";
-    box.setAttribute("role", "dialog");
-    box.setAttribute("aria-modal", "true");
-    box.setAttribute("aria-label", "图片预览");
-    box.hidden = true;
-
-    var figure = doc.createElement("img");
-    var tip = doc.createElement("p");
-    tip.className = "lb-tip";
-    box.appendChild(figure);
-    box.appendChild(tip);
-    root.appendChild(box);
-
-    var idx = 0;
-    function show(i) {
-      idx = (i + imgs.length) % imgs.length;
-      var el = imgs[idx];
-      figure.src = el.currentSrc || el.src;
-      figure.alt = el.alt || "";
-      box.hidden = false;
-      root.classList.add("lb-open");
-      tip.textContent = (idx + 1) + " / " + imgs.length + "　← → 切换 · Esc 关闭";
-    }
-    function hide() {
-      box.hidden = true;
-      root.classList.remove("lb-open");
-    }
-    box.addEventListener("click", hide);
-    figure.addEventListener("click", function (e) { e.stopPropagation(); });
-    doc.addEventListener("keydown", function (e) {
-      if (box.hidden) return;
-      if (e.key === "Escape") hide();
-      else if (e.key === "ArrowRight") show(idx + 1);
-      else if (e.key === "ArrowLeft") show(idx - 1);
-    });
-
-    imgs.forEach(function (el, i) {
-      el.classList.add("zoomable");
-      el.setAttribute("tabindex", "0");
-      el.setAttribute("role", "button");
-      el.setAttribute("aria-label", "放大查看：" + (el.alt || "正文配图"));
-      el.addEventListener("click", function () { show(i); });
-      el.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(i); }
-      });
-    });
-  })();
-
   /* ---------- 3. 标题锚点：hover 出现 #，点击复制该节链接 ---------- */
   (function () {
-    var heads = [].slice.call(doc.querySelectorAll(".prose h2[id], .prose h3[id]"));
+    var heads = [].slice.call(doc.querySelectorAll(".prose h2[id], .prose h3[id], .prose h4[id], .prose h5[id], .prose h6[id]"));
     if (!heads.length) return;
     heads.forEach(function (h) {
       var a = doc.createElement("a");
@@ -121,14 +67,12 @@
         try {
           history.replaceState(null, "", "#" + h.id);
         } catch (err) {}
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(url).then(
-            function () { toast("本节链接已复制"); },
-            function () { toast("复制失败，地址栏已是本节链接"); }
-          );
-        } else {
-          toast("地址栏已定位到本节");
-        }
+        if (window.uumCopyText) {
+          window.uumCopyText(url).then(function (ok) {
+            if (window.uumCopyFeedback) window.uumCopyFeedback(a, ok);
+            toast(ok ? "本节链接已复制" : "复制失败，地址栏已是本节链接");
+          });
+        } else toast("地址栏已定位到本节");
       });
       h.appendChild(a);
     });

@@ -6,6 +6,7 @@
 import Layout from "../../components/Layout.astro";
 import Hero from "../../components/Hero.astro";
 import PostCard from "../../components/PostCard.astro";
+import CategoryFilter from "../../components/CategoryFilter.astro";
 import { published, faceTags, categories } from "../../lib/content-layer";
 import { charCount, formatWords, formatDate, daysSince, humanUptime, humanAgo } from "../../lib/format";
 import author from "../../config/author-uu.json";
@@ -36,7 +37,7 @@ const github = "https://github.com/Karl-Heinrich-Marx-520";
     <a href="/uu/about/">关于</a>
   </Fragment>
 
-  <Hero face="uu" name="UU" tagline={author.tags.join(" · ") || "C++ 后端 · 网络编程 · 科研复现"} />
+  <Hero face="uu" name="UU" count={posts.length} tagline={author.tags.join(" · ") || "C++ 后端 · 网络编程 · 科研复现"} />
 
   <div class="page home-page" id="content">
     <div class="home-layout">
@@ -95,8 +96,9 @@ const github = "https://github.com/Karl-Heinrich-Marx-520";
       </aside>
 
       <div class="home-main">
-        <div class="home-frame">
+        <div class="home-frame" data-filter-scope>
           <h2 class="section-title">最新文章</h2>
+          <CategoryFilter face={face} posts={posts} />
           <div class="post-list">
             {posts.length === 0 && (
               <div class="empty-state">

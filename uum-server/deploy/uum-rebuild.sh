@@ -10,7 +10,7 @@
 #   · 构建成功且 check-pages 通过才 rsync 替换 /srv/uum/dist；
 #     失败保留旧站点只写日志——写作台与前台访客完全无感
 #   · 与 GitHub 无关（灾备见 uum-mirror.sh）
-# 依赖变更时手动：rm -rf /srv/uum/work/node_modules 后触发一次
+# 依赖锁文件变化时自动安装依赖，保留构建与图片缓存。
 # 手动触发: /srv/uum/bin/uum-rebuild.sh && tail /srv/uum/rebuild.log
 # ==========================================================================
 set -u
@@ -38,20 +38,28 @@ while :; do
   # （2026-09-15 验收实测：work 滞后导致前台拿不到新前端与新提交。
   #   注意不能 fetch 进当前检出的 refs/heads/main——git 会拒绝；
   #   用默认 refspec 更新远程跟踪 origin/main 后再 reset）
-  if git fetch origin >>"$LOG" 2>&1 \
-     && git reset --hard origin/main >>"$LOG" 2>&1; then
-    log "work 已对齐主库 $(git rev-parse --short HEAD)"
-  else
-    log "WARN: work 同步主库失败，沿用当前工作副本构建"
+  git fetch origin >>"$LOG" 2>&1 \
+    || { log "FATAL: 主库同步失败，停止发布"; FAIL=1; break; }
+  if [ -n "$(git status --porcelain)" ] || ! git merge-base --is-ancestor HEAD origin/main; then
+    log "FATAL: work 存在未提交或未推送内容，停止发布并保留工作副本"
+    FAIL=1; break
   fi
+  git reset --hard origin/main >>"$LOG" 2>&1 \
+    || { log "FATAL: work 对齐失败，停止发布"; FAIL=1; break; }
+  log "work 已对齐主库 $(git rev-parse --short HEAD)"
 
   export ASTRO_TELEMETRY_DISABLED=1
   export NODE_OPTIONS="--max-old-space-size=1536"
 
-  if [ ! -d node_modules ]; then
-    log "npm install（首次）..."
+  PACKAGE_KEY=$(sha256sum package-lock.json | cut -d' ' -f1)
+  PACKAGE_KEY_FILE="node_modules/.cache/uum-package-lock-key"
+  PREVIOUS_PACKAGE_KEY=$(cat "$PACKAGE_KEY_FILE" 2>/dev/null || true)
+  if [ ! -d node_modules ] || [ "$PACKAGE_KEY" != "$PREVIOUS_PACKAGE_KEY" ]; then
+    log "npm install（依赖锁文件变化或首次安装）..."
     npm install --no-audit --no-fund --registry=https://registry.npmmirror.com >>"$LOG" 2>&1 \
       || { log "npm install FAILED"; FAIL=1; break; }
+    mkdir -p "$(dirname "$PACKAGE_KEY_FILE")"
+    printf '%s\n' "$PACKAGE_KEY" > "$PACKAGE_KEY_FILE"
   fi
 
   rm -rf dist
@@ -61,11 +69,19 @@ while :; do
   # 清整个 .astro 目录会把 Shiki 高亮与资源处理的缓存一起扔掉，实测构建从
   # ~17s 涨到 ~29s（2026-10-07 实测）。构建时间随文章/图片增长而变长，
   # 这里贡献了最大的一块，所以改成精确清除。
-  rm -f node_modules/.astro/data-store.json
+  CONTENT_KEY=$(node scripts/content-cache-key.mjs) || { log "内容缓存指纹生成失败"; FAIL=1; break; }
+  CACHE_KEY_FILE="node_modules/.cache/uum-content-key"
+  PREVIOUS_KEY=$(cat "$CACHE_KEY_FILE" 2>/dev/null || true)
+  if [ "$CONTENT_KEY" != "$PREVIOUS_KEY" ]; then
+    rm -f node_modules/.astro/data-store.json
+    log "内容或渲染依赖变化，已清理内容缓存"
+  fi
   # 分阶段计时：构建为什么慢、慢在哪一步，日志里要能直接看出来（否则只能猜）
   T_BUILD=$(date +%s)
   if npm run build >>"$LOG" 2>&1 && [ -d dist ]; then
     log "构建用时 $(( $(date +%s) - T_BUILD ))s"
+    mkdir -p "$(dirname "$CACHE_KEY_FILE")"
+    printf '%s\n' "$CONTENT_KEY" > "$CACHE_KEY_FILE"
     T_CHK=$(date +%s)
     if node scripts/check-pages.mjs >>"$LOG" 2>&1; then
       log "自检用时 $(( $(date +%s) - T_CHK ))s"

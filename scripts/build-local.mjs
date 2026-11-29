@@ -8,20 +8,20 @@
 //      让人误判"代码没生效"。
 // 这里把两件事一次性做掉，并打印各阶段耗时，方便判断构建为什么变慢。
 //
-// 用法：npm run build:local          （默认清 content 缓存）
-//       npm run build:local -- --keep-cache   （保留缓存，测热构建速度）
+// 用法：npm run build:local          （内容与渲染依赖变化时自动清缓存）
+//       npm run build:local -- --clean-cache  （强制冷构建）
 // ==========================================================================
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const keepCache = process.argv.includes('--keep-cache');
+const cleanCache = process.argv.includes('--clean-cache');
 const t0 = Date.now();
 const step = (msg) => console.log(`[build-local] ${msg}（+${((Date.now() - t0) / 1000).toFixed(1)}s）`);
 
 function run(cmd, args) {
   return new Promise((resolve, reject) => {
-    const p = spawn(cmd, args, { stdio: 'inherit', shell: process.platform === 'win32' });
+    const p = spawn(cmd, args, { stdio: 'inherit' });
     p.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`${cmd} 退出码 ${code}`))));
   });
 }
@@ -49,16 +49,27 @@ if (existsSync('dist')) {
 }
 
 /* 2. 清 content layer 缓存（data-store.json 是唯一的陈旧源头，其余缓存留着提速） */
-if (!keepCache) {
-  try {
-    rmSync(join('node_modules', '.astro', 'data-store.json'), { force: true });
-  } catch (e) {}
+const cacheDir = join('node_modules', '.cache');
+const cacheKeyFile = join(cacheDir, 'uum-content-key');
+const cacheKey = await new Promise((resolve, reject) => {
+  const p = spawn(process.execPath, ['scripts/content-cache-key.mjs'], { stdio: ['ignore', 'pipe', 'inherit'] });
+  let out = '';
+  p.stdout.on('data', (chunk) => { out += chunk; });
+  p.on('exit', (code) => code === 0 ? resolve(out.trim()) : reject(new Error('内容缓存指纹生成失败')));
+});
+let previousKey = '';
+try { previousKey = readFileSync(cacheKeyFile, 'utf8').trim(); } catch (e) {}
+if (cleanCache || previousKey !== cacheKey) {
+  rmSync(join('node_modules', '.astro', 'data-store.json'), { force: true });
+  step(cleanCache ? '已强制清理内容缓存' : '内容或渲染依赖变化，已清理内容缓存');
 }
 
 /* 3. 构建 + 压缩（与 package.json 的 build 等价，只是拆开计时） */
 const tBuild = Date.now();
 await run(process.execPath, ['node_modules/astro/astro.js', 'build']);
 step(`astro build 完成，用时 ${((Date.now() - tBuild) / 1000).toFixed(1)}s`);
+mkdirSync(cacheDir, { recursive: true });
+writeFileSync(cacheKeyFile, cacheKey + '\n');
 
 const tCompress = Date.now();
 await run(process.execPath, ['scripts/compress-dist-images.mjs', 'dist']);

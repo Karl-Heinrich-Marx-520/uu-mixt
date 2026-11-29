@@ -18,7 +18,7 @@ const minutes = readMinutes(charCount(post.body ?? ""));
 const href = `/${face}/posts/${d.slug}/`;
 const tags = (d.tags ?? []).slice(0, 3);
 ---
-<a class="post-card" href={href}>
+<a class="post-card" href={href} data-post-category={d.category || ""}>
   <div class="post-meta">
     {d.featured && (
       <span class="pin">

@@ -71,6 +71,7 @@
   }
 
   doc.addEventListener("click", function (e) {
+    if (doc.documentElement.classList.contains("focus-mode")) return;
     nextCursor();
 
     var svg = el("svg", {
@@ -78,17 +79,20 @@
       width: SIZE, height: SIZE,
       "aria-hidden": "true"
     });
+    var layer = doc.createElement("div");
+    layer.style.cssText = "position:fixed;inset:0;overflow:clip;pointer-events:none;z-index:2147483000";
     svg.style.cssText = "position:fixed;left:" + (e.clientX - R) + "px;top:" + (e.clientY - R) +
       "px;width:" + SIZE + "px;height:" + SIZE + "px;pointer-events:none;z-index:2147483000;overflow:visible";
     if (!doc.body) return;
-    doc.body.appendChild(svg);
+    layer.appendChild(svg);
+    doc.documentElement.appendChild(layer);
 
     var dying = false;
     var die = function () {
       if (dying) return;
       dying = true;
       var fade = svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: "forwards" });
-      fade.onfinish = function () { if (svg.parentNode) svg.parentNode.removeChild(svg); };
+      fade.onfinish = function () { layer.remove(); };
     };
 
     /* 3 条卷须，相位差 120° */

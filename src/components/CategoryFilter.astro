@@ -1,0 +1,11 @@
+---
+import { categories, type Face, type Post } from '../lib/content-layer';
+interface Props { face: Face; posts: Post[]; }
+const { face, posts } = Astro.props;
+const items = categories(face);
+---
+{items.length > 0 && <div class="filter-bar" data-category-filter hidden role="group" aria-label="按分类筛选文章">
+  <span class="filter-indicator" aria-hidden="true"></span>
+  <button type="button" data-filter="" aria-pressed="true">全部<span class="filter-count">{posts.length}</span></button>
+  {items.map(c => <button type="button" data-filter={c.name} data-anchor={`cat-${c.slug}`} aria-pressed="false">{c.name}<span class="filter-count">{posts.filter(p => p.data.category === c.name).length}</span></button>)}
+</div>}

@@ -1,0 +1,53 @@
+/* 动效只作用于操作和列表；正文始终立即可读。 */
+@view-transition { navigation: auto; }
+html.article-transition::view-transition-old(root),
+html.article-transition::view-transition-new(root) { animation: none; }
+::view-transition-group(article-surface), ::view-transition-group(article-heading) {
+  animation-duration: 320ms; animation-timing-function: cubic-bezier(.22,1,.36,1);
+}
+::view-transition-group(article-heading) { z-index: 2; }
+html.theme-transition::view-transition-group(root) { animation: none; }
+html.theme-transition::view-transition-old(root), html.theme-transition::view-transition-new(root) {
+  animation: none; mix-blend-mode: normal;
+}
+html.theme-transition::view-transition-new(root) { z-index: 2; }
+html.theme-transition::view-transition-old(root) { z-index: 1; }
+html.theme-transition *, html.theme-transition *::before, html.theme-transition *::after { transition: none !important; }
+.copy-success { position: relative; color: var(--accent-deep) !important; }
+.copy-success::after { content: "✓"; display: inline-block; margin-left: 5px; font-weight: 700; }
+.copy-success svg { display: none; }
+.filter-bar { position: relative; display: flex; flex-wrap: wrap; gap: 5px; isolation: isolate; margin: 0 0 20px; padding: 5px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-soft); }
+.filter-bar[hidden] { display: none; }
+.filter-indicator { position: absolute; top: 0; left: 0; border-radius: 8px; background: var(--accent-soft); border: 1px solid var(--accent-border); z-index: -1; pointer-events: none; transition: transform 250ms cubic-bezier(.22,1,.36,1), width 250ms, height 250ms; }
+.filter-bar button { min-height: 38px; padding: 7px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); cursor: pointer; font: inherit; font-size: .8rem; }
+.filter-bar button[aria-pressed="true"] { color: var(--accent-deep); }
+.filter-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.filter-count { margin-left: 6px; font-size: .7rem; opacity: .7; font-variant-numeric: tabular-nums; }
+.post-card[hidden], .category-panel[hidden] { display: none; }
+.prose img[data-lightbox] { cursor: zoom-in; }
+.image-lightbox { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #080c13f5; color: #fff; overflow: hidden; }
+.image-lightbox::backdrop { background: #080c13ee; }
+.lightbox-toolbar { position: absolute; inset: 0 0 auto; z-index: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: max(12px, env(safe-area-inset-top)) 16px 12px; background: #080c13df; }
+.lightbox-counter { margin-right: auto; font-size: .85rem; color: #d0d8e5; }
+.lightbox-toolbar button { min-height: 40px; min-width: 40px; border: 1px solid #ffffff35; border-radius: 8px; background: #ffffff0a; color: #fff; padding: 6px 12px; cursor: pointer; }
+.lightbox-toolbar button:disabled { opacity: .3; cursor: default; }
+.lightbox-stage { position: absolute; inset: 76px 16px 66px; display: grid; place-items: center; overflow: hidden; touch-action: none; cursor: grab; user-select: none; }
+.lightbox-stage:active { cursor: grabbing; }
+.lightbox-stage img { width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; transform-origin: center; will-change: transform; pointer-events: none; }
+.lightbox-caption { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); left: 20px; right: 20px; text-align: center; color: #c1cbdc; font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.lightbox-open { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes list-arrive { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+  .list-arriving { animation: list-arrive 380ms cubic-bezier(.22,1,.36,1) both; animation-delay: var(--arrive-delay, 0ms); }
+  @keyframes copy-confirm { 0%,100% { scale: 1; } 45% { scale: 1.08; } }
+  .copy-success { animation: copy-confirm 280ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .filter-indicator { transition: none; }
+  ::view-transition-group(*) { animation-duration: 0s !important; }
+}
+@media (max-width: 480px) {
+  .filter-bar button { padding-inline: 9px; }
+  .lightbox-toolbar { gap: 5px; padding-inline: 10px; }
+  .lightbox-toolbar button { padding-inline: 9px; }
+}

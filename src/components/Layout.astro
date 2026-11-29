@@ -16,6 +16,7 @@ import "../styles/components.css";
 import "../styles/face.css";
 import "../styles/article.css";
 import "../styles/pet.css";
+import "../styles/motion.css";
 import ThemeBoot from "./ThemeBoot.astro";
 
 interface Props {
@@ -68,6 +69,7 @@ const ogImageURL = new URL(ogImage || "/og-default.jpg", SITE_ROOT).href;
 <!DOCTYPE html>
 <html lang="zh-CN" data-mode={defaultMode} data-default-mode={defaultMode}>
 <head>
+  <script is:inline src="/scripts/article-transition.js?v=1"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{title}</title>
@@ -205,22 +207,24 @@ const ogImageURL = new URL(ogImage || "/og-default.jpg", SITE_ROOT).href;
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
   </button>
 
-  <script is:inline src="/scripts/core.js"></script>
+  <script is:inline src="/scripts/core.js?v=2"></script>
+  <script is:inline src="/scripts/list-motion.js?v=1" defer></script>
   {/* flip.js 只在需要翻面的页面加载：它管的是卡牌翻转的翻出/翻入与触屏滑动，
       而 /stats/ /search/ /about/ 这类共享页根本没有 flipTo，加载它就是白下载 */}
-  {flipTo && <script is:inline src="/scripts/flip.js"></script>}
+  {flipTo && <script is:inline src="/scripts/flip.js?v=2"></script>}
   {/* 页级脚本一律 defer：文章页拆成 4 个脚本后，同步加载会各自阻塞一次解析。
       defer 保证 DOM 解析完再按顺序执行，对这几个脚本（都依赖 DOM）语义一致。 */}
   {scripts.map((src) => <script is:inline src={src} defer></script>)}
   <!-- 站点鼠标样式图集 + 藤蔓点击效果（demo 定稿 2026-09-22）：非关键路径，defer 加载 -->
   <script is:inline src="/scripts/cursors.js?v=1" defer></script>
-  <script is:inline src="/scripts/vine.js?v=1" defer></script>
+  <script is:inline src="/scripts/vine.js?v=2" defer></script>
   <!-- 桌宠小鹿（PRD E1）：全站最大的脚本（33KB / gzip 13.6KB），原本 defer 仍会在
        首屏阶段下载并解析。改成 window load 之后再注入——桌宠本就不该和正文抢带宽。 -->
   <script is:inline>
     window.addEventListener("load", function () {
+      if (document.body.classList.contains("article-page") && window.matchMedia("(max-width: 860px)").matches) return;
       var s = document.createElement("script");
-      s.src = "/scripts/pet.js?v=3";
+      s.src = "/scripts/pet.js?v=4";
       document.body.appendChild(s);
     });
   </script>

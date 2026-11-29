@@ -54,7 +54,10 @@ const img1 = el('img', { src: '/images/a.png', alt: 'a' });
 const img2 = el('img', { src: '/images/b.png', alt: 'b' });
 const h2a = el('h2', { id: 'alpha' });
 const h2b = el('h2', { id: 'beta' });
-const prose = el('div', { class: 'prose' }, [img1, img2, h2a, h2b]);
+const h4 = el('h4', { id: 'deep-heading' });
+const h5 = el('h5', { id: 'deeper-heading' });
+const h6 = el('h6', { id: 'deepest-heading' });
+const prose = el('div', { class: 'prose' }, [img1, img2, h2a, h2b, h4, h5, h6]);
 prose.offsetHeight = 4000;
 /* 模拟滚动：真实浏览器里滚动后 rect.top 会变成负值，桩不模拟这点的话
    进度条算出来恒为同一个值（第一版就在这里误报过一次） */
@@ -74,7 +77,7 @@ documentElement.classList.toggle = (c, on) => (on ? documentElement.classList.ad
 const bySelector = {
   '.prose': prose,
   '.prose img': [img1, img2],
-  '.prose h2[id], .prose h3[id]': [h2a, h2b],
+  '.prose h2[id], .prose h3[id], .prose h4[id], .prose h5[id], .prose h6[id]': [h2a, h2b, h4, h5, h6],
   '.lightbox': () => rootChildren.find((c) => c.classList.has('lightbox')),
 };
 const doc = {
@@ -127,22 +130,14 @@ win.scrollY = 3000;
 const w1 = bar ? bar.style.width : '';
 check('滚动后进度条宽度增加', parseFloat(w1) > parseFloat(w0 || '0'), `${w0} -> ${w1}`);
 
-/* 2. 图片放大：点第一张 → 打开；→ 切第二张；Esc 关闭 */
-const lightbox = rootChildren.find((c) => c.classList.has('lightbox'));
-check('lightbox 已创建且默认隐藏', !!lightbox && lightbox.hidden === true);
-(img1.listeners.click || []).forEach((h) => h());
-check('点图片后打开', lightbox.hidden === false);
-const lbImg = lightbox.children[0];
-check('打开的是被点的那张', lbImg.src === '/images/a.png', lbImg.src);
-(doc._l.keydown || []).forEach((h) => h({ key: 'ArrowRight' }));
-check('→ 切到第二张', lbImg.src === '/images/b.png', lbImg.src);
-(doc._l.keydown || []).forEach((h) => h({ key: 'Escape' }));
-check('Esc 关闭', lightbox.hidden === true);
-check('关闭时移除 html.lb-open', !documentElement.classList.has('lb-open'));
+/* 图片灯箱由 selftest-motion-browser.mjs 在真实浏览器中验证。 */
+check('reading.js 不再创建旧图片灯箱', !rootChildren.some(c => c.classList.has('lightbox')));
 
 /* 3. 标题锚点：每个带 id 的标题后面补一个 # 链接 */
 check('标题注入了锚点链接', h2a.children.length === 1 && h2a.children[0].className === 'anchor');
 check('第二个标题同样注入', h2b.children.length === 1);
+check('四级标题也能生成可复制锚点', h4.children.length === 1 && h4.children[0].className === 'anchor');
+check('五级和六级标题也能生成锚点', h5.children.length === 1 && h6.children.length === 1);
 
 console.log(`\n${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);

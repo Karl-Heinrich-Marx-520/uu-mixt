@@ -1,0 +1,28 @@
+/* 两面的首页共用版式，主题色、封面和作者资料来自原有内容配置。 */
+body.has-hero .hero { min-height: min(760px, calc(100svh - var(--header-h))); justify-content: flex-start; text-align: left; padding: 70px max(28px, calc((100vw - 1120px) / 2)); isolation: isolate; }
+body.has-hero .hero-bg { filter: none; }
+body.has-hero .hero-inner { width: min(620px, 100%); padding: 0; text-shadow: 0 2px 8px #000b; }
+body.has-hero .hero-inner img { width: 56px; height: 56px; border-radius: 15px; border: 1px solid #ffffff55; box-shadow: none; }
+body.has-hero .hero-title { margin: 10px 0 12px; font-size: clamp(5rem, 9vw, 8rem); line-height: 1.05; letter-spacing: -.055em; text-shadow: 0 2px 12px #0008; font-weight: 850; }
+.hero-period { color: var(--accent); }
+body.has-hero .hero-tagline { font-size: 1rem; line-height: 1.8; color: #e5e9f2; }
+.hero-description { color: #edf1f8; font-size: .88rem; margin-top: 12px; }
+.hero-actions { display: flex; align-items: center; gap: 28px; margin-top: 30px; }
+.hero-primary { display: inline-flex; align-items: center; gap: 30px; padding: 12px 19px; border-radius: 6px; color: #0c1625; background: var(--accent); font-size: .85rem; font-weight: 700; text-shadow: none; transition: transform 180ms; }
+.hero-primary:hover { transform: translateY(-3px); }
+.hero-secondary { color: #fff; font-size: .82rem; }
+.hero-secondary:hover { color: var(--accent); }
+body.has-hero .hero-scroll { font-size: .68rem; bottom: 18px; letter-spacing: .1em; text-shadow: 0 2px 8px #000b; }
+body.has-hero .home-page { padding-top: 50px; }
+body.has-hero .home-frame { background: var(--surface); border-radius: 15px; }
+body.has-hero .post-card { position: relative; transition: transform 180ms, border-color 180ms, box-shadow 180ms; }
+body.has-hero .post-card:hover { transform: translateY(-3px); box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 9%, transparent); }
+body.has-hero .side-card { border-top: 2px solid var(--accent-border); }
+@media (max-width: 640px) {
+  body.has-hero .hero { min-height: 680px; padding: 40px 24px 90px; align-items: flex-start; }
+  body.has-hero .hero-inner { width: 100%; }
+  body.has-hero .hero-title { font-size: 5.5rem; }
+  .hero-description { max-width: 290px; }
+  .hero-actions { gap: 18px; }
+  body.has-hero .home-page { padding-top: 24px; }
+}

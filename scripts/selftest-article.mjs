@@ -38,6 +38,8 @@ function el(tag, attrs = {}, children = []) {
     if (want) node.classList.add(c); else node.classList.delete(c);
     return want;
   };
+  node.classList.contains = (c) => node.classList.has(c);
+  node.classList.remove = (c) => node.classList.delete(c);
   node.setAttribute = (k, v) => { node.attrs[k] = String(v); };
   node.getAttribute = (k) => (k in node.attrs ? node.attrs[k] : null);
   node.removeAttribute = (k) => { delete node.attrs[k]; };
@@ -45,10 +47,9 @@ function el(tag, attrs = {}, children = []) {
   node.insertBefore = (c, ref) => { children.splice(Math.max(0, children.indexOf(ref)), 0, c); c.parentNode = node; return c; };
   node.addEventListener = (t, h) => { (node.listeners[t] ||= []).push(h); };
   node.closest = function (sel) {
-    const key = sel.replace(/^[.#\[]/, '').replace(/\].*$/, '');
     let n = node;
     while (n) {
-      if (sel.startsWith('[') ? n.attrs[key.replace('data-', '').replace(/"/g, '')] === sel.split('="')[1]?.replace('"]', '') : (n._class || '').split(' ').includes(key)) return n;
+      if (sel.split(',').some((s) => match(n, s.trim()))) return n;
       n = n.parentNode;
     }
     return null;
@@ -64,9 +65,13 @@ function el(tag, attrs = {}, children = []) {
   Object.defineProperty(node, 'firstChild', { get: () => children[0] || null });
   Object.defineProperty(node, 'innerHTML', { get: () => node._html, set: (v) => { node._html = v; } });
   /* 一律用 classList 判定：className 赋值也要能查到 */
-  const match = (c, s) => (s.startsWith('.') ? c.classList.has(s.slice(1)) : c.tagName === s);
-  node.querySelector = (s) => children.find((c) => match(c, s)) || null;
-  node.querySelectorAll = (s) => children.filter((c) => match(c, s));
+  const match = (c, s) => {
+    if (s.startsWith('.')) return s.slice(1).split('.').every((cl) => c.classList.has(cl));
+    if (s.startsWith('[')) { const [, key, value] = s.match(/^\[([^=\]]+)(?:="([^"]*)")?\]$/) || []; return key in c.attrs && (value === undefined || c.attrs[key] === value); }
+    return c.tagName === s;
+  };
+  node.querySelectorAll = (s) => children.flatMap((c) => [...(match(c, s) ? [c] : []), ...c.querySelectorAll(s)]);
+  node.querySelector = (s) => node.querySelectorAll(s)[0] || null;
   node._class = attrs.class || '';
   return node;
 }
@@ -74,17 +79,29 @@ function el(tag, attrs = {}, children = []) {
 function makeDoc() {
   const code = el('code');
   code.textContent = 'int main(){}';
+  const line = el('span', { class: 'line' }); line.textContent = 'int main(){}'; code.appendChild(line);
   const pre = el('pre', { 'data-language': 'c' }, [code]);
   const prose = el('div', { class: 'prose' }, [pre]);
 
-  const h2 = el('h2', { id: 'sec-a' });
-  const h2b = el('h2', { id: 'sec-b' });
+  const h2 = el('h2', { id: 'sec-a' }); h2.textContent = 'Section A';
+  const h2b = el('h2', { id: 'sec-b' }); h2b.textContent = 'Section B';
+  const h4 = el('h4', { id: 'sec-deep' }); h4.textContent = 'Deep section';
+  const h6 = el('h6', { id: 'sec-deepest' }); h6.textContent = 'Deepest section';
   const tocA = el('a', { href: '#sec-a' });
   const tocB = el('a', { href: '#sec-b' });
-  const tocNav = el('nav', {}, [tocA, tocB]);
+  const tocDeep = el('a', { href: '#sec-deep' });
+  const tocDeepest = el('a', { href: '#sec-deepest' });
+  const tocNav = el('nav', {}, [tocA, tocB, tocDeep, tocDeepest]);
+  tocNav.scrollTop = 0;
+  tocNav.getBoundingClientRect = () => ({ top: 100, bottom: 200 });
+  [tocA, tocB, tocDeep, tocDeepest].forEach((a, i) => {
+    a.getBoundingClientRect = () => ({ top: 105 + i * 30, bottom: 125 + i * 30 });
+  });
   const toc = el('aside', { class: 'toc' }, [tocNav]);
+  const tocCurrent = el('div', { 'data-toc-current': '' });
+  const tocProgress = el('span', { 'data-toc-progress': '' });
 
-  const byId = { 'sec-a': h2, 'sec-b': h2b };
+  const byId = { 'sec-a': h2, 'sec-b': h2b, 'sec-deep': h4, 'sec-deepest': h6 };
   const doc = {
     documentElement: { dataset: {} },
     body: el('body'),
@@ -93,18 +110,38 @@ function makeDoc() {
     querySelector: (s) => {
       if (s === '.prose pre') return pre;
       if (s === '.article-page .page') return null;
+      if (s === '[data-toc-current]') return tocCurrent;
+      if (s === '[data-toc-progress]') return tocProgress;
+      if (s === '#toc-nav') return tocNav;
       return null;
     },
     querySelectorAll: (s) => {
       if (s === '.prose pre') return [pre];
       if (s === '.code-block') return prose.children.filter((c) => (c._class || '').includes('code-block'));
-      if (s === '.toc a') return [tocA, tocB];
+      if (s === '.toc a') return [tocA, tocB, tocDeep, tocDeepest];
       return [];
     },
     createElement: (t) => el(t),
     addEventListener: (t, h) => { (doc._l ||= {}), (doc._l[t] ||= []).push(h); },
   };
-  return { doc, pre, prose, toc, tocA, tocB, byId };
+  return { doc, pre, prose, toc, tocNav, tocA, tocB, tocDeep, tocDeepest, tocCurrent, tocProgress, byId };
+}
+
+function makeReaderDoc() {
+  const page = el('div', { class: 'article-page' });
+  const up = el('button', { 'data-reader-size': 'up', dataset: { readerSize: 'up' } });
+  const down = el('button', { 'data-reader-size': 'down', dataset: { readerSize: 'down' } });
+  const reset = el('button', { 'data-reader-size': 'reset', dataset: { readerSize: 'reset' } });
+  const label = el('span', { 'data-reader-size-label': '' });
+  const top = el('button', { 'data-reader-top': '' });
+  page.style.setProperty = (key, value) => { page.style[key] = value; };
+  const doc = {
+    querySelector: (s) => s === '.article-page' ? page : s === '[data-reader-size-label]' ? label : s === '[data-reader-top]' ? top : null,
+    querySelectorAll: (s) => s === '[data-reader-size]' ? [up, down, reset] : [],
+    getElementById: () => null,
+    addEventListener() {},
+  };
+  return { doc, page, up, down, reset, label, top };
 }
 
 function run(file, env, extra = {}) {
@@ -116,6 +153,7 @@ function run(file, env, extra = {}) {
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     requestAnimationFrame: (fn) => { fn(); return 1; },
     addEventListener: (t, h) => { (win._l ||= {}), (win._l[t] ||= []).push(h); },
+    dispatchEvent: (event) => { (win._l?.[event.type] || []).forEach((fn) => fn()); },
     uumCopyText: () => Promise.resolve(true),
     uumToast: () => {},
     ...extra,
@@ -128,10 +166,11 @@ function run(file, env, extra = {}) {
     console,
     setTimeout,
     Promise,
+    Event: class { constructor(type) { this.type = type; } },
     /* 浏览器里 requestAnimationFrame / matchMedia / location 是全局的，桩也要给 */
     requestAnimationFrame: win.requestAnimationFrame,
     matchMedia: win.matchMedia,
-    location: { href: 'https://uuandmixt.com/x/', origin: 'https://uuandmixt.com', pathname: '/x/' },
+    location: { href: 'https://uuandmixt.com/x/', origin: 'https://uuandmixt.com', pathname: '/x/', hash: '' },
   };
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
@@ -150,17 +189,18 @@ console.log('文章页脚本回归自测：');
   check('pre 被包成 .code-block', blocks.length === 1);
   const head = blocks[0] && blocks[0].querySelector('.code-head');
   check('注入了 .code-head', !!head);
-  check('head 带复制按钮', !!head && head.innerHTML.includes('data-action="copy-code"') === false
-    ? [...head.children].some((c) => c.attrs['data-action'] === 'copy-code')
-    : true);
-  check('head 带折叠按钮', [...(head ? head.children : [])].some((c) => c.attrs['data-action'] === 'fold-code'));
+  check('head 带复制按钮', !!head.querySelector('[data-action="copy-code"]'));
+  check('head 带折叠按钮', !!head.querySelector('[data-action="collapse-code"]'));
 
   /* 折叠：点 fold-code 后加 is-collapsed，aria-expanded 翻转 */
-  const fold = head.children.find((c) => c.attrs['data-action'] === 'fold-code');
+  const fold = head.querySelector('[data-action="collapse-code"]');
+  const wrap = head.querySelector('[data-action="wrap-code"]');
   const clickHandlers = env.doc._l.click || [];
-  clickHandlers.forEach((h) => h({ target: { closest: (s) => (s.includes('fold-code') ? fold : null) }, preventDefault() {} }));
+  clickHandlers.forEach((h) => h({ target: fold, preventDefault() {} }));
   check('折叠后加 is-collapsed', blocks[0].classList.has('is-collapsed'));
   check('折叠后 aria-expanded=false', fold.attrs['aria-expanded'] === 'false');
+  clickHandlers.forEach((h) => h({ target: wrap, preventDefault() {} }));
+  check('换行按钮为代码块切换 wrap-code', blocks[0].classList.has('wrap-code') && wrap.attrs['aria-pressed'] === 'true');
 }
 
 /* ---------- article-view.js（目录高亮） ---------- */
@@ -169,6 +209,8 @@ console.log('文章页脚本回归自测：');
   /* 两个标题分别位于文档 100 与 1200 处 */
   env.byId['sec-a'].getBoundingClientRect = () => ({ top: 100 });
   env.byId['sec-b'].getBoundingClientRect = () => ({ top: 1200 });
+  env.byId['sec-deep'].getBoundingClientRect = () => ({ top: 1800 });
+  env.byId['sec-deepest'].getBoundingClientRect = () => ({ top: 2400 });
   const { win } = run('public/scripts/article-view.js', env);
 
   check('初始高亮第一节', env.tocA.classList.has('active'));
@@ -179,11 +221,42 @@ console.log('文章页脚本回归自测：');
   (win._l.scroll || []).forEach((h) => h());
   check('滚动后高亮切到第二节', env.tocB.classList.has('active') && !env.tocA.classList.has('active'));
 
+  win.scrollY = 1800;
+  win.pageYOffset = 1800;
+  (win._l.scroll || []).forEach((h) => h());
+  check('滚动后高亮四级标题', env.tocDeep.classList.has('active'));
+  win.scrollY = 2400;
+  win.pageYOffset = 2400;
+  (win._l.scroll || []).forEach((h) => h());
+  check('滚动后高亮六级标题', env.tocDeepest.classList.has('active'));
+  check('目录显示当前标题和阅读进度', env.tocCurrent.textContent === 'Deepest section' && env.tocProgress.style.transform === 'scaleX(1)');
+  check('深层目录项自动滚入可视区域', env.tocNav.scrollTop > 0);
+
   /* 回到顶部应回到第一节 */
   win.scrollY = 0;
   win.pageYOffset = 0;
   (win._l.scroll || []).forEach((h) => h());
   check('回到顶部再高亮第一节', env.tocA.classList.has('active'));
+}
+
+/* ---------- article-view.js（阅读控制） ---------- */
+{
+  const env = makeReaderDoc();
+  const win = {
+    matchMedia: () => ({ matches: false }),
+    scrollTo: (opts) => { win.scrollTarget = opts.top; },
+    addEventListener() {},
+    innerWidth: 390,
+  };
+  const sandbox = { document: env.doc, window: win, localStorage: { getItem: () => null, setItem() {} }, setTimeout, requestAnimationFrame() {} };
+  vm.createContext(sandbox);
+  vm.runInContext(readFileSync('public/scripts/article-view.js', 'utf8'), sandbox);
+  (env.up.listeners.click || []).forEach((fn) => fn());
+  check('字号增大并显示 110%', String(env.page.style['--reader-scale']) === '1.1' && env.label.textContent === '110%');
+  (env.reset.listeners.click || []).forEach((fn) => fn());
+  check('字号恢复 100%', String(env.page.style['--reader-scale']) === '1' && env.label.textContent === '100%');
+  (env.top.listeners.click || []).forEach((fn) => fn());
+  check('文章顶部按钮滚回页面开头', win.scrollTarget === 0);
 }
 
 console.log(`\n${pass} 通过 / ${fail} 失败`);

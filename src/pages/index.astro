@@ -10,6 +10,7 @@ import "../styles/shell.css";
 import "../styles/face.css";
 import "../styles/entry.css";
 import "../styles/pet.css";
+import "../styles/motion.css";
 import { published } from "../lib/content-layer";
 import { formatDate } from "../lib/format";
 import friends from "../data/friends.json";
@@ -80,8 +81,9 @@ const cards = await Promise.all(
   </button>
 
   <main class="entry">
-    <h1 class="entry-title">UU<span class="amp">&amp;</span>Mixt</h1>
-    <p class="entry-sub">一个可以整站翻转的双作者博客 —— 两个人，各占一面，互不干涉</p>
+    <p class="entry-kicker"><span></span> TWO AUTHORS / TWO PERSPECTIVES</p>
+    <h1 class="entry-title">UU<span class="amp">&amp;</span>Mixt<span class="entry-title-dot">.</span></h1>
+    <p class="entry-sub">两种视角，一个技术宇宙。</p>
     <nav class="entry-links" aria-label="站点级链接">
       <a href="/rss.xml">RSS</a>
       <a href="/search/">全站搜索</a>
@@ -104,7 +106,7 @@ const cards = await Promise.all(
               最近发布
               <span class="t">{c.latest ? c.latest.data.title : "还没有发布文章"}</span>
             </span>
-            <span class="card-enter">进入这一面 →</span>
+            <span class="card-enter">探索 {c.name} 的一面 <span aria-hidden="true">↗</span></span>
           </span>
           <span class="card-back" aria-hidden="true">
             <span class="mark">U&amp;M</span>
@@ -145,10 +147,10 @@ const cards = await Promise.all(
     </ul>
   </noscript>
 
-  <script is:inline src="/scripts/core.js"></script>
+  <script is:inline src="/scripts/core.js?v=2"></script>
   <script is:inline src="/scripts/entry.js"></script>
   <script is:inline src="/scripts/cursors.js?v=1" defer></script>
-  <script is:inline src="/scripts/vine.js?v=1" defer></script>
+  <script is:inline src="/scripts/vine.js?v=2" defer></script>
   {/* 卡组（15KB）与桌宠（33KB）都不参与首屏呈现：放到 window load 之后再注入。
       入口页是整站唯一的门面，这两个脚本不该和翻牌动画抢带宽。 */}
   <script is:inline>

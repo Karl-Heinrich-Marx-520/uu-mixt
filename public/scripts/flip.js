@@ -117,15 +117,20 @@
     }
   });
 
-  /* 触屏横向滑动翻面（与 demo 一致：≥80px 且 |dy| ≤ 40px） */
-  var touchX = 0, touchY = 0;
-  doc.addEventListener("touchstart", function (e) {
-    touchX = e.changedTouches[0].clientX;
-    touchY = e.changedTouches[0].clientY;
-  }, { passive: true });
-  doc.addEventListener("touchend", function (e) {
-    var dx = e.changedTouches[0].clientX - touchX;
-    var dy = Math.abs(e.changedTouches[0].clientY - touchY);
-    if (Math.abs(dx) >= 80 && dy <= 40) doFlip();
-  }, { passive: true });
+  /* 阅读文章时不把横向浏览/返回手势误判成切换作者面。 */
+  var isArticle = doc.body.classList.contains
+    ? doc.body.classList.contains("article-page")
+    : false;
+  if (!(isArticle && window.matchMedia("(max-width: 860px)").matches)) {
+    var touchX = 0, touchY = 0;
+    doc.addEventListener("touchstart", function (e) {
+      touchX = e.changedTouches[0].clientX;
+      touchY = e.changedTouches[0].clientY;
+    }, { passive: true });
+    doc.addEventListener("touchend", function (e) {
+      var dx = e.changedTouches[0].clientX - touchX;
+      var dy = Math.abs(e.changedTouches[0].clientY - touchY);
+      if (Math.abs(dx) >= 80 && dy <= 40) doFlip();
+    }, { passive: true });
+  }
 })();

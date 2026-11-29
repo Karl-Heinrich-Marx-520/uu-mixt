@@ -1,7 +1,7 @@
 ---
 /**
  * Hero.astro —— 面首页整屏高清封面（[页面与模板]）
- * 与 demo 的 .hero 结构一致：清晰图（不虚化）+ veil + 头像 + 面名 + 方向 + 下滑引导。
+ * 原图背景 + 头像 + 面名 + 方向 + 下滑引导。
  * Props:
  *   face: "uu" | "mixt"
  *   name: 面名（UU / Mixt）
@@ -11,16 +11,19 @@ interface Props {
   face: "uu" | "mixt";
   name: string;
   tagline: string;
+  count?: number;
 }
-const { face, name, tagline } = Astro.props;
+const { face, name, tagline, count = 0 } = Astro.props;
+import "../styles/home-refresh.css";
 ---
 <section class="hero" aria-label={`${name} 的一面 · 封面`}>
   <div class="hero-bg" aria-hidden="true"></div>
-  <div class="hero-veil" aria-hidden="true"></div>
   <div class="hero-inner">
     <img src={`/assets/avatars/${face}.jpg`} alt={`${name} 的头像`} width="96" height="96">
-    <h1 class="hero-title">{name}<span class="hero-tag">这一面</span></h1>
+    <h1 class="hero-title">{name}<span class="hero-period">.</span></h1>
     <p class="hero-tagline">{tagline}</p>
+    <p class="hero-description">{face === "uu" ? "从源码到系统，把每一次探索写成笔记。" : "在二进制的细节里，发现系统的另一种可能。"}</p>
+    <div class="hero-actions"><a class="hero-primary" href="#content">探索 {count} 篇文章 <span>↓</span></a><a class="hero-secondary" href={`/${face}/categories/`}>浏览分类 ↗</a></div>
   </div>
   <a class="hero-scroll" href="#content">
     <span>下滑查看简介与文章</span>

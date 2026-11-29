@@ -2,7 +2,7 @@
 /**
  * 文章详情页（[页面与模板]）—— 构建期生成，交互与 demo/post.html 一致：
  * 分类徽章 / 标题 / 作者与日期 / 正文（Markdown + 代码高亮行号复制）/
- * 自动目录（h2/h3）/ 上下篇（限同面）/ Mixt 面合规声明 / 正文方框拖宽。
+ * 自动目录（h2-h6）/ 上下篇（限同面）/ Mixt 面合规声明 / 正文方框拖宽。
  */
 import { render } from "astro:content";
 import Layout from "../../../components/Layout.astro";
@@ -10,8 +10,10 @@ import { published, categories, type Face } from "../../../lib/content-layer";
 import { charCount, readMinutes, formatWords, formatDate } from "../../../lib/format";
 import "../../../styles/reading.css";
 import "../../../styles/content-org.css";
+import "katex/dist/katex.min.css";
 import categoriesUU from "../../../config/categories-uu.json";
 import categoriesMixt from "../../../config/categories-mixt.json";
+import { mermaidModuleUrl } from "../../../../scripts/mermaid-assets.mjs";
 
 export async function getStaticPaths() {
   const faces: Face[] = ["uu", "mixt"];
@@ -76,10 +78,11 @@ const publishedISO = d.date instanceof Date ? d.date.toISOString() : String(d.da
   publishedTime={publishedISO}
   bodyClass="article-page"
   scripts={[
-    "/scripts/article-share.js?v=1",
-    "/scripts/article-code.js?v=1",
-    "/scripts/article-view.js?v=1",
-    "/scripts/reading.js?v=1",
+    "/scripts/article-share.js?v=2",
+    "/scripts/article-code.js?v=4",
+    "/scripts/article-images.js?v=1",
+    "/scripts/article-view.js?v=3",
+    "/scripts/reading.js?v=3",
   ]}
 >
   <Fragment slot="nav">
@@ -118,6 +121,15 @@ const publishedISO = d.date instanceof Date ? d.date.toISOString() : String(d.da
               分享
             </button>
           </div>
+          <div class="reader-tools" role="group" aria-label="阅读设置">
+            <span>字号</span>
+            <button type="button" data-reader-size="down" aria-label="缩小正文字号">A−</button>
+            <button type="button" data-reader-size="reset" aria-label="恢复默认正文字号" data-reader-size-label>100%</button>
+            <button type="button" data-reader-size="up" aria-label="放大正文字号">A+</button>
+            <button type="button" data-reader-top aria-label="回到文章开头">顶部 ↑</button>
+            <button type="button" data-focus-mode aria-pressed="false" aria-label="进入专注阅读模式" title="专注阅读（F）">专注</button>
+          </div>
+          <p class="reader-shortcuts" data-focus-shortcuts hidden>专注阅读已开启 · 按 F 或 Esc 退出</p>
           {/* 标签：同样的话题要从这里能跳走。此前文章页只有分类徽章，而标签页
               （/uu/tags/…）早就存在，等于有目的地却没有路标。 */}
           {d.tags && d.tags.length > 0 && (
@@ -142,7 +154,7 @@ const publishedISO = d.date instanceof Date ? d.date.toISOString() : String(d.da
           </div>
         )}
 
-        <div class="prose">
+        <div class="prose" data-mermaid-module={mermaidModuleUrl}>
           <Content />
         </div>
 
@@ -177,16 +189,24 @@ const publishedISO = d.date instanceof Date ? d.date.toISOString() : String(d.da
       {headings.length > 0 && (
         <aside class="toc">
           <div class="toc-head">
-            <div class="toc-title">目录</div>
+            <div class="toc-heading">
+              <div class="toc-title">本文目录 <span class="toc-count">{headings.filter((h) => h.depth >= 2 && h.depth <= 6).length}</span></div>
+              <div class="toc-current" data-toc-current aria-live="polite">选择章节快速跳转</div>
+            </div>
             <button class="toc-toggle" type="button" data-action="toc-toggle" aria-expanded="true" aria-controls="toc-nav">
               <span data-label>收起</span>
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
           </div>
-          <nav id="toc-nav">
-            {headings.filter((h) => h.depth === 2 || h.depth === 3).map((h) => (
-              <a href={`#${h.slug}`} class={h.depth === 3 ? "toc-sub" : undefined}>{h.text}</a>
+          <div class="toc-progress" aria-hidden="true"><span data-toc-progress></span></div>
+          <nav id="toc-nav" aria-label="文章章节">
+            <ol class="toc-list">
+            {headings.filter((h) => h.depth >= 2 && h.depth <= 6).map((h) => (
+              <li class={`toc-item toc-level-${h.depth}`}>
+                <a href={`#${h.slug}`} data-toc-depth={h.depth}>{h.text}</a>
+              </li>
             ))}
+            </ol>
           </nav>
         </aside>
       )}
@@ -215,3 +235,7 @@ const publishedISO = d.date instanceof Date ? d.date.toISOString() : String(d.da
     })();
   </script>
 </Layout>
+
+<script>
+  import "../../../scripts/article-diagrams.js";
+</script>

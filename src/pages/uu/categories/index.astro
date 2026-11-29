@@ -5,6 +5,7 @@
  * 空分类（配置为空）→ 整页空状态降级（PRD 3.5）。
  */
 import Layout from "../../../components/Layout.astro";
+import CategoryFilter from "../../../components/CategoryFilter.astro";
 import { published, categories } from "../../../lib/content-layer";
 import { formatDate } from "../../../lib/format";
 
@@ -43,6 +44,7 @@ const withPosts = cats.map((c) => ({
 
   {cats.length > 0 && (
     <Fragment>
+      <CategoryFilter face={face} posts={posts} />
       <div class="cat-grid">
         {withPosts.map((c) => (
           <a class="cat-card" href={`#cat-${c.slug}`}>
@@ -57,7 +59,7 @@ const withPosts = cats.map((c) => ({
       </div>
 
       {withPosts.map((c) => (
-        <Fragment>
+        <section class="category-panel" data-post-category={c.name}>
           <h2 class="archive-year" id={`cat-${c.slug}`}>{c.name} <small>{c.items.length} 篇</small></h2>
           <ul class="archive-list">
             {c.items.length === 0 && <li class="archive-row"><span style="color:var(--text-3)">该分类下暂无文章</span></li>}
@@ -68,7 +70,7 @@ const withPosts = cats.map((c) => ({
               </li>
             ))}
           </ul>
-        </Fragment>
+        </section>
       ))}
     </Fragment>
   )}

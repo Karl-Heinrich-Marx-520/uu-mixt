@@ -16,7 +16,7 @@
     btn.addEventListener("click", function () {
       var url = btn.dataset.url || location.href;
       var title = btn.dataset.title || doc.title;
-      var ok = function () { window.uumToast && window.uumToast("链接已复制，可以直接分享给朋友"); };
+      var ok = function () { window.uumCopyFeedback && window.uumCopyFeedback(btn, true); window.uumToast && window.uumToast("链接已复制，可以直接分享给朋友"); };
       var manual = function () { window.uumToast && window.uumToast("复制失败，请手动复制：" + url); };
       var fallback = function () {
         if (window.uumCopyText) {

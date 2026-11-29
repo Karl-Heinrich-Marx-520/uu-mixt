@@ -20,12 +20,34 @@
   var prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
   doc.documentElement.dataset.mode = savedMode || lock || (prefersLight ? "light" : "dark");
 
+  var themeBusy = false;
   doc.addEventListener("click", function (e) {
     var btn = e.target.closest('[data-action="toggle-mode"]');
     if (!btn) return;
+    if (themeBusy) return;
     var next = doc.documentElement.dataset.mode === "dark" ? "light" : "dark";
-    doc.documentElement.dataset.mode = next;
-    try { localStorage.setItem("uum-mode", next); } catch (e) {}
+    function apply() {
+      doc.documentElement.dataset.mode = next;
+      try { localStorage.setItem("uum-mode", next); } catch (e) {}
+    }
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (doc.startViewTransition && !reduce && !doc.body.classList.contains('flip-out') && !doc.body.classList.contains('flip-in')) {
+      var rect = btn.getBoundingClientRect();
+      var x = e.detail ? e.clientX : rect.left + rect.width / 2;
+      var y = e.detail ? e.clientY : rect.top + rect.height / 2;
+      var radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      themeBusy = true;
+      doc.documentElement.classList.add('theme-transition');
+      var transition = doc.startViewTransition(apply);
+      transition.ready.then(function () {
+        return doc.documentElement.animate({ clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + radius + 'px at ' + x + 'px ' + y + 'px)'] },
+          { duration: 460, easing: 'cubic-bezier(.22,1,.36,1)', pseudoElement: '::view-transition-new(root)' }).finished;
+      }).catch(function () {});
+      transition.finished.finally(function () {
+        themeBusy = false;
+        doc.documentElement.classList.remove('theme-transition');
+      }).catch(function () {});
+    } else apply();
     toast(next === "dark" ? "已切换到暗色模式" : "已切换到浅色模式");
   });
 
@@ -105,6 +127,15 @@
   /* 复制能力对外暴露：文章页的分享与代码复制各写一份 legacyCopy 的时代结束了，
      统一走这里（Clipboard API 优先，execCommand 降级）。 */
   window.uumCopyText = copyText;
+  /* 成功反馈独立于复制能力，供代码、图表、邮箱和分享按钮复用。 */
+  window.uumCopyFeedback = function (button, ok) {
+    if (!ok) return;
+    clearTimeout(button._copyFeedbackTimer);
+    button.classList.remove('copy-success');
+    void button.offsetWidth;
+    button.classList.add('copy-success');
+    button._copyFeedbackTimer = setTimeout(function () { button.classList.remove('copy-success'); }, 1500);
+  };
 
   doc.addEventListener("click", function (e) {
     var el = e.target.closest('[data-action="copy-mail"]');
@@ -113,6 +144,7 @@
     var mail = el.dataset.mail || "";
     if (!mail) return;
     copyText(mail).then(function (ok) {
+      window.uumCopyFeedback(el, ok);
       toast(ok ? (el.dataset.okmsg || "已复制：" + mail) : "复制失败，请手动复制：" + mail);
     });
   });

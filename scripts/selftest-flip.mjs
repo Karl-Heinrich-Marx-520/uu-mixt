@@ -18,12 +18,12 @@ function check(name, cond, extra = '') {
 }
 
 /** 建一套环境：flipTo 可指定，sessionStorage 可预置，定时器手动推进 */
-function makeEnv({ flipTo = '', face = 'uu', session = {}, reduced = false, navType = 'navigate' } = {}) {
+function makeEnv({ flipTo = '', face = 'uu', session = {}, reduced = false, mobile = false, article = false, navType = 'navigate' } = {}) {
   const store = { ...session };
   const timers = [];
   const body = {
     dataset: { flipTo, face },
-    classList: new Set(),
+    classList: new Set(article ? ['article-page'] : []),
     listeners: {},
     appendChild() {},
     addEventListener(t, h) { (body.listeners[t] ||= []).push(h); },
@@ -31,6 +31,7 @@ function makeEnv({ flipTo = '', face = 'uu', session = {}, reduced = false, navT
       body.listeners[t] = (body.listeners[t] || []).filter((x) => x !== h);
     },
   };
+  body.classList.contains = (c) => body.classList.has(c);
   const doc = {
     documentElement: { classList: new Set() },
     body,
@@ -42,7 +43,7 @@ function makeEnv({ flipTo = '', face = 'uu', session = {}, reduced = false, navT
   doc.documentElement.classList.toggle = (c, on) => (on ? doc.documentElement.classList.add(c) : doc.documentElement.classList.delete(c));
 
   const win = {
-    matchMedia: () => ({ matches: reduced }),
+    matchMedia: (query) => ({ matches: query.includes('prefers-reduced-motion') ? reduced : mobile }),
     sessionStorage: {
       getItem: (k) => (k in store ? store[k] : null),
       setItem: (k, v) => { store[k] = String(v); },
@@ -68,6 +69,13 @@ function makeEnv({ flipTo = '', face = 'uu', session = {}, reduced = false, navT
 
 const FILE = 'public/scripts/flip.js';
 console.log('翻面交互回归自测：');
+
+/* 手机文章页：保留滚动手势，不注册自动翻面监听。 */
+{
+  const env = makeEnv({ flipTo: '/mixt/', mobile: true, article: true });
+  env.run(FILE);
+  check('手机文章页不监听横向触摸翻面', !(env.doc._l.touchstart || []).length && !(env.doc._l.touchend || []).length);
+}
 
 /* 1. 有 flipTo：点翻面按钮 → 播翻出动画并（700ms 后）跳转 */
 {
