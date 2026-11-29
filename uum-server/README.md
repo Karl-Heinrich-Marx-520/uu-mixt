@@ -67,3 +67,9 @@ Key 放环境变量，不落盘：`UUM_LLM_KEY=sk-xxx ./uum-server -config confi
 | 智谱 GLM | `https://open.bigmodel.cn/api/paas` | `glm-4-flash` |
 | 通义 Qwen | `https://dashscope.aliyuncs.com/compatible-mode` | `qwen-plus` |
 | Ollama | `http://127.0.0.1:11434` | 本地模型名 |
+
+## 桌宠上下文与缓存
+
+`POST /api/pet/chat` 可选接收 `context:{face,page,title,category}`。后端仅接受已知作者面和页面类型，并限制标题与分类长度；页面信息只帮助理解“这篇”等指代，不能作为文章事实。前端从 `/search-index.json` 提供匹配文章的摘要、正文片段和本站链接；本地回答也会用同一索引，AI 通道失败时仍能推荐相关内容。
+
+同题缓存键覆盖完整的有效对话上下文与页面上下文，避免不同作者页或多轮对话误用旧答案。验证执行 `go test ./...`、`go vet ./...` 和 `npm run selftest:pet`。

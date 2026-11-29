@@ -95,7 +95,7 @@
   drawer.innerHTML =
     '<div class="pet-drawer-head">' +
       '<img src="/images/pet.png" alt="" width="34" height="44">' +
-      '<div class="pet-drawer-who"><b>小鹿</b><span>博客向导 · 只聊这个站里的事</span></div>' +
+      '<div class="pet-drawer-who"><b>小鹿</b><span data-pet-status>正在熟悉这页</span></div>' +
       '<button class="pet-clear" type="button" aria-label="清空对话" title="清空对话">🧹</button>' +
       '<button class="pet-close" type="button" aria-label="收起对话">✕</button>' +
     "</div>" +
@@ -118,6 +118,23 @@
   var form = drawer.querySelector("[data-pet-form]");
   var input = form.querySelector("input");
   var opened = false;
+  var status = drawer.querySelector("[data-pet-status]");
+  var pageContext = (function () {
+    var path = location.pathname.split("/").filter(Boolean);
+    var face = path[0] === "uu" || path[0] === "mixt" ? path[0] : "shared";
+    var title = doc.querySelector("[data-pet-article-title], .hero-title, .entry-title, main h1");
+    var category = doc.querySelector(".article-header .chip--cat, [data-post-category]");
+    var ctx = { face: face, page: path.length > 1 && path[1] === "posts" ? "article" : path.length ? path[1] : "home" };
+    if (title) ctx.title = title.textContent.trim().slice(0, 80);
+    if (category) ctx.category = category.dataset.postCategory || category.textContent.trim();
+    return ctx;
+  })();
+  drawer.querySelectorAll("[data-pet-chips] button").forEach(function (button) {
+    if (pageContext.page === "article") {
+      button.dataset.q = "这篇文章主要讲了什么？";
+      button.textContent = "聊聊这篇";
+    }
+  });
 
   /* ---------- 位置：恢复 / 钳制 / 持久化 ---------- */
   function clampX(x) {
@@ -333,7 +350,7 @@
       var face = p.face || "uu";
       /* 正式链接在构建期索引的 url 字段里；此分支只是数据缺 detail 时的兜底 */
       var href = p.detail || ("/" + face + "/posts/" + encodeURIComponent(p.slug) + "/");
-      return '<a href="' + href + '">' + p.title + "</a>";
+      return '<a href="' + safeHref(href) + '">' + escapeHTML(p.title) + "</a>";
     });
   }
 
@@ -349,6 +366,20 @@
 
   function answer(q) {
     var s = q.toLowerCase();
+
+    if (/这篇|本文|当前文章|主要讲|总结/.test(q) && pageContext.title) {
+      var current = store && store.raw() || [];
+      var pagePost = current.find(function (p) { return p.title === pageContext.title; });
+      if (pagePost) return "你现在看的《" + escapeHTML(pagePost.title) + "》：" + escapeHTML(pagePost.description || (pagePost.text || "").slice(0, 180)) + '<br><a href="' + safeHref(pagePost.url) + '">继续阅读这篇</a>';
+      return "你正在看《" + escapeHTML(pageContext.title) + "》。我还在加载这篇的内容索引，稍等片刻再问我吧。";
+    }
+
+    var matches = findPosts(q, 3);
+    if (matches.length && !/你好|您好|hi|hello|在吗|嗨|早上好|下午好|晚上好|哈喽/.test(s)) {
+      return matches.length === 1 && matches[0].score >= 8
+        ? "我找到一篇很相关的文章：《" + escapeHTML(matches[0].post.title) + "》。" + escapeHTML(matches[0].post.description || (matches[0].post.text || "").slice(0, 140)) + '<br><a href="' + safeHref(matches[0].post.url) + '">打开文章</a>'
+        : "我从站里找到几篇相关内容，先从这篇看起吧：<br>" + links(matches.map(function (m) { return m.post; })).join("<br>") + '<br><span class="pet-note">按标题打开，继续看正文。</span>';
+    }
 
     /* 站内文章检索（依赖内容层；索引未就绪时跳过，走规则兜底） */
     if (store && /最新|更新|文章|写了|看看|推荐/.test(q)) {
@@ -398,6 +429,9 @@
     return "这个问题超出我的博客范围啦。可以问我：最近更新的文章、UU / Mixt 在写什么、分类与归档、建站进展～";
   }
 
+  function escapeHTML(value) { return String(value || "").replace(/[&<>\"]/g, function (ch) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]; }); }
+  function safeHref(value) { return /^\/(?:uu|mixt)\/posts\/[a-z0-9-]+\/$/.test(value || "") ? value : "/"; }
+
   /* ---------- RAG：站内资料检索（前端完成，随消息下发） ----------
      打分：标题命中 ×5 + 标签/分类 ×3 + 摘要 ×2 + 正文 ×1；取 Top-4。 */
   function bigrams(str) {
@@ -411,6 +445,18 @@
     });
     return out;
   }
+  function findPosts(q, limit) {
+    var posts = store.raw();
+    if (!posts || !posts.length) return [];
+    var terms = bigrams(q).filter(function (term, i, all) { return term.length > 1 && all.indexOf(term) === i; });
+    if (!terms.length) return [];
+    return posts.map(function (post) {
+      var score = 0;
+      var fields = [[post.title || "", 6], [(post.tags || []).join(" "), 4], [post.category || "", 3], [post.description || "", 2], [(post.text || "").slice(0, 1800), 1]];
+      terms.forEach(function (term) { fields.forEach(function (field) { if (field[0].toLowerCase().indexOf(term.toLowerCase()) >= 0) score += field[1]; }); });
+      return { post: post, score: score };
+    }).filter(function (item) { return item.score >= 5; }).sort(function (a, b) { return b.score - a.score; }).slice(0, limit);
+  }
   function ragContext(q) {
     var posts = store.raw();
     if (!posts || !posts.length) return null;
@@ -419,14 +465,14 @@
     var scored = posts.map(function (p) {
       var title = p.title || "", desc = p.description || "", tags = (p.tags || []).join(" "),
           cat = p.category || "", text = (p.text || "").slice(0, 1200);
+      var fields = [title, tags, cat, desc, text];
       var sc = 0;
-      terms.forEach(function (t) {
-        if (t.length < 2) return;
-        if (title.indexOf(t) >= 0) sc += 5;
-        if (tags.indexOf(t) >= 0) sc += 3;
-        if (cat.indexOf(t) >= 0) sc += 3;
-        if (desc.indexOf(t) >= 0) sc += 2;
-        if (text.indexOf(t) >= 0) sc += 1;
+      terms.forEach(function (term) {
+        if (term.length < 2) return;
+        fields.forEach(function (field) {
+          var haystack = field.toLowerCase(), needle = term.toLowerCase(), from = 0, at;
+          while ((at = haystack.indexOf(needle, from)) >= 0) { sc++; from = at + needle.length; }
+        });
       });
       return { p: p, sc: sc };
     }).filter(function (x) { return x.sc >= 5; })
@@ -439,7 +485,7 @@
         var p = x.p;
         return "《" + p.title + "》（" + p.author + " · " + (p.date || "") +
           (p.category ? " · 分类：" + p.category : "") + "）：" +
-          (p.description || (p.text || "").slice(0, 120)) + "…";
+          (p.description || (p.text || "").slice(0, 120)) + "\n正文摘录：" + (p.text || "").slice(0, 500) + "\n链接：" + (p.url || "");
       }).join("\n")
     };
   }
@@ -468,7 +514,7 @@
     return fetch(CHAT_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: msgs }),
+      body: JSON.stringify({ messages: msgs, context: pageContext }),
       signal: ctrl ? ctrl.signal : undefined,
     }).then(function (r) {
       if (timer) clearTimeout(timer);
@@ -547,6 +593,8 @@
   function respond(q) {
     if (busy) return;
     busy = true;
+    if (status) status.textContent = "想一想怎么回答";
+    drawer.classList.add("is-thinking");
     pushHistory("user", q);
     playAction("is-nod");                          /* 回答时点头 */
     var t = typing();
@@ -564,6 +612,8 @@
       bubble(text, "pet", true,
         llm.quotaHit ? "小鹿本地 · 今日 AI 额度已用完" : "小鹿本地 · AI 通道忙");
       pushHistory("pet", text.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, "").replace(/\s+/g, " "));
+      if (status) status.textContent = "我在这页陪你看";
+      drawer.classList.remove("is-thinking");
       busy = false;
     }
     var started = Date.now();
@@ -576,6 +626,8 @@
           lastVia = (res.via || "AI") + (res.ragCount ? " · 参考 " + res.ragCount + " 篇站内文章" : "");
           typewriter(res.text, function () {
             pushHistory("pet", res.text);
+            if (status) status.textContent = "继续问我吧";
+            drawer.classList.remove("is-thinking");
             busy = false;
           });
           playAction("is-hop");
@@ -611,7 +663,11 @@
     pet.classList.toggle("is-active", on);
     try { localStorage.setItem("uum-pet-hint", "1"); } catch (e) {}
     pet.querySelector(".pet-hint").hidden = on;
+    if (!on) {
+      drawer.classList.remove("is-thinking");
+    }
     if (on) {
+      if (status) status.textContent = pageContext.page === "article" ? "读到哪儿都可以问我" : "我在这页陪你看";
       stopStroll();                                /* 滑行中开聊天框：就地停步，再定位对话栏 */
       playAction("is-hop");                        /* 打开聊天框：开心跳一下 */
       placeDrawer();
@@ -641,6 +697,8 @@
   drawer.querySelector(".pet-clear").addEventListener("click", function () {
     if (typerTimer) { clearInterval(typerTimer); typerTimer = null; }
     busy = false;
+    drawer.classList.remove("is-thinking");
+    if (status) status.textContent = pageContext.page === "article" ? "读到哪儿都可以问我" : "我在这页陪你看";
     history = [];
     saveHistory();
     log.innerHTML = "";
@@ -662,6 +720,12 @@
     petImg.classList.add(cls);
     setTimeout(function () { petImg.classList.remove(cls); }, ACTION_MS[cls] || 900);
   }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      petImg.classList.remove("is-wiggle", "is-hop", "is-look", "is-flip", "is-nod", "is-land");
+      stopStroll();
+    }
+  });
   (function idleLoop(first) {
     setTimeout(function () {
       /* 聊天框打开（正和你聊天）或被拖拽时不插 idle 小动作 */

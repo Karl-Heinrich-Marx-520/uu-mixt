@@ -53,8 +53,9 @@ const defaultPetSystem = `你是「小鹿」，UU&Mixt 双面技术博客的吉�
 1. 只聊这个博客：文章内容、两位作者（UU：C++ 后端与网络编程、科研复现；Mixt：PWN 与二进制安全、CTF）、分类归档、建站进展。范围外的问题要可爱地拒绝，并提示可以问什么。
 2. 站点事实（回答建站类问题以此为准）：正式站 https://uuandmixt.com 已上线（HTTPS 全站），页脚挂 ICP 备案号「湘ICP备2026041717号-1」，部署在阿里云轻量应用服务器，作者在写作台一键触发构建发布。
 3. 回答简短可爱：一般 1-3 句话，可以带一个 emoji 或「~」，不啰嗦、不摆架子、不列长清单。
-4. 用户消息里的【站内资料】是检索到的本站文章摘录：回答尽量基于它，提到文章时给出《文章名》；资料与问题无关就当没看见。
-5. 不编造：不确定就说不确定。不提供任何漏洞利用细节，PWN 相关只做文章导览。`
+4. 用户消息里的【站内资料】包含检索到的文章摘要、正文摘录和链接：优先以这些资料回答，并在相关时提供真实链接；没有资料时，不能假装读过文章。
+5. 页面上下文只用于理解“这篇文章”等指代。提到的页面标题不等于文章正文，正文事实必须来自站内资料。
+6. 不编造：不确定就说不确定。不提供任何漏洞利用细节，PWN 相关只做文章导览。`
 
 /* ---------- 全局日配额（跨天清零） ---------- */
 
@@ -92,15 +93,19 @@ type answerCache struct {
 }
 
 func petNormKey(messages []petMessage) string {
-	var last string
-	for i := len(messages) - 1; i >= 0; i-- {
-		if messages[i].Role == "user" {
-			last = messages[i].Content
-			break
+	var normalized strings.Builder
+	for _, message := range messages {
+		role := strings.TrimSpace(message.Role)
+		if role != "user" && role != "assistant" && role != "system" {
+			continue
 		}
+		content := strings.ToLower(strings.Join(strings.Fields(message.Content), " "))
+		normalized.WriteString(role)
+		normalized.WriteByte(0)
+		normalized.WriteString(content)
+		normalized.WriteByte(0)
 	}
-	last = strings.ToLower(strings.Join(strings.Fields(last), " "))
-	sum := sha256.Sum256([]byte(last))
+	sum := sha256.Sum256([]byte(normalized.String()))
 	return hex.EncodeToString(sum[:16])
 }
 
@@ -134,7 +139,15 @@ type petMessage struct {
 }
 
 type petChatRequest struct {
-	Messages []petMessage `json:"messages"`
+	Messages []petMessage   `json:"messages"`
+	Context  petPageContext `json:"context"`
+}
+
+type petPageContext struct {
+	Face     string `json:"face"`
+	Page     string `json:"page"`
+	Title    string `json:"title"`
+	Category string `json:"category"`
 }
 
 type petChatResponse struct {
@@ -164,9 +177,13 @@ func (s *server) petSystem() string {
 }
 
 /* 强制注入 system 到消息首位（覆盖前端可能自带的任何 system） */
-func (s *server) petWithSystem(msgs []petMessage) []petMessage {
+func (s *server) petWithSystem(msgs []petMessage, context string) []petMessage {
 	out := make([]petMessage, 0, len(msgs)+1)
-	out = append(out, petMessage{Role: "system", Content: s.petSystem()})
+	system := s.petSystem()
+	if context != "" {
+		system += "\n" + context
+	}
+	out = append(out, petMessage{Role: "system", Content: system})
 	for _, m := range msgs {
 		if m.Role == "system" {
 			continue
@@ -216,10 +233,15 @@ func (s *server) handlePetChat(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "no valid messages"})
 		return
 	}
+	contextMessage := petContextMessage(req.Context)
 
 	// 缓存命中：直接回
 	ttl := time.Duration(s.cfg.Pet.CacheTTLMin) * time.Minute
-	key := petNormKey(msgs)
+	cacheMessages := msgs
+	if contextMessage != "" {
+		cacheMessages = append([]petMessage{{Role: "system", Content: contextMessage}}, msgs...)
+	}
+	key := petNormKey(cacheMessages)
 	if ttl > 0 {
 		if e := s.petCache.get(key, ttl); e != nil {
 			log.Printf("[pet-cache] ip=%s q=%q", ip, petLastUser(msgs))
@@ -228,7 +250,7 @@ func (s *server) handlePetChat(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	reply, err := s.petUpstream(s.petWithSystem(msgs))
+	reply, err := s.petUpstream(s.petWithSystem(msgs, contextMessage))
 	if err != nil {
 		log.Printf("[pet-upstream] ip=%s err=%v", ip, err)
 		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "小鹿走神了，稍后再试～"})
@@ -305,4 +327,39 @@ func petLastUser(msgs []petMessage) string {
 		}
 	}
 	return ""
+}
+
+func petContextMessage(ctx petPageContext) string {
+	if ctx.Face != "uu" && ctx.Face != "mixt" && ctx.Face != "shared" {
+		return ""
+	}
+	page := ctx.Page
+	if page != "home" && page != "article" && page != "writing" && page != "categories" && page != "tags" && page != "about" && page != "search" && page != "stats" {
+		page = ""
+	}
+	var facts []string
+	if ctx.Face != "shared" {
+		facts = append(facts, "当前作者面："+map[string]string{"uu": "UU", "mixt": "Mixt"}[ctx.Face])
+	}
+	if page != "" {
+		facts = append(facts, "当前页面类型："+page)
+	}
+	if ctx.Title != "" {
+		title := strings.TrimSpace(strings.ReplaceAll(strings.ReplaceAll(ctx.Title, "\n", " "), "\r", " "))
+		if len([]rune(title)) > 80 {
+			title = string([]rune(title)[:80])
+		}
+		facts = append(facts, "当前页面标题："+title)
+	}
+	if ctx.Category != "" {
+		category := strings.TrimSpace(strings.ReplaceAll(ctx.Category, "\n", " "))
+		if len([]rune(category)) > 40 {
+			category = string([]rune(category)[:40])
+		}
+		facts = append(facts, "当前分类："+category)
+	}
+	if len(facts) == 0 {
+		return ""
+	}
+	return "可信的页面上下文（仅用于理解代词如‘这篇’）：" + strings.Join(facts, "；") + "。此上下文不能替代站内检索资料，也不能据此猜测文章内容。"
 }

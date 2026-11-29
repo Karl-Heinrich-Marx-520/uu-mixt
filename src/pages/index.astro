@@ -90,8 +90,8 @@ const cards = await Promise.all(
       <a href="/search/">全站搜索</a>
     </nav>
 
-    <!-- 两张作者卡片：S0 并列 → S1 收拢 → S2 翻转 → S3 放大入场 -->
-    <div class="stage" role="group" aria-label="选择要进入的作者面">
+    <!-- 初始叠牌 → 展开并列 → 选中翻面进入 -->
+    <div class="stage s0" role="group" aria-label="选择要进入的作者面" data-entry-state="folded">
       {cards.map((c) => (
         <a class={`entry-card entry-card--${c.key}`} href={`/${c.key}/`} data-face={c.key}>
           <span class="card-front">
@@ -118,7 +118,7 @@ const cards = await Promise.all(
       ))}
     </div>
 
-    <p class="entry-hint" aria-live="polite">选择一张卡片，进入该作者的一面</p>
+    <p class="entry-hint" aria-live="polite">点击卡片，展开两位作者</p>
 
     <footer class="entry-foot">
       <p style="margin:0">
@@ -156,7 +156,7 @@ const cards = await Promise.all(
       入口页是整站唯一的门面，这两个脚本不该和翻牌动画抢带宽。 */}
   <script is:inline>
     window.addEventListener("load", function () {
-      ["/scripts/friends.js", "/scripts/pet.js?v=3"].forEach(function (src) {
+      ["/scripts/friends.js", "/scripts/pet.js?v=5"].forEach(function (src) {
         var s = document.createElement("script");
         s.src = src;
         document.body.appendChild(s);

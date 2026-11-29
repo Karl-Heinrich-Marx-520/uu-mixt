@@ -1,10 +1,10 @@
 /* ==========================================================================
-   UU&Mixt · entry.js（入口页：四状态翻牌 + 粒子特效）
+   UU&Mixt · entry.js（入口页：折叠、并列、选择、翻牌 + 粒子特效）
    —— 自 demo/assets/demo.js 原样迁移（样式与动效参数逐值一致），仅两处适配：
         · 卡片 URL 由 xx.html 改为 /xx/
         · 上次访问标记的存储键统一为 uum-last-face（与 flip.js 的反播判定共用）
-   规格：PRD 4.3 S0 并列 → S1 收拢 → S2 翻转 → S3 放大入场；
-         Esc 回 S0；二次访问跳过；prefers-reduced-motion 直接跳转。
+   交互：S0 叠牌 → S1 倾斜并列 → S2 选中翻转 → S3 放大入场；
+         Esc 回 S0；并列状态可换选作者；prefers-reduced-motion 直接进入。
    ========================================================================== */
 
 (function () {
@@ -106,7 +106,7 @@
   if (stage) {
     var cards = [].slice.call(stage.querySelectorAll(".entry-card"));
     var hint = doc.querySelector(".entry-hint");
-    var state = 0; /* 0 并列 · 1 收拢 · 2/3 翻转入场 */
+    var state = 0; /* 0 叠牌 · 1 并列 · 2/3 翻转入场 */
 
     /* 上次访问标记 */
     try {
@@ -124,6 +124,7 @@
 
     function enter(target) {
       try { localStorage.setItem("uum-last-face", target); } catch (e) {}
+      cards.forEach(function (c) { c.classList.toggle("is-selected", c.dataset.face === target); });
       var card = stage.querySelector(".entry-card.is-selected");
       var rect = card.getBoundingClientRect();
       var cx = rect.left + rect.width / 2;
@@ -154,22 +155,24 @@
     stage.addEventListener("click", function (e) {
       var card = e.target.closest(".entry-card");
       if (state === 0) {
-        if (!card) return;
         e.preventDefault();
-        cards.forEach(function (c) { c.classList.toggle("is-selected", c === card); });
+        stage.classList.remove("s0");
         stage.classList.add("s1");
+        stage.dataset.entryState = "spread";
         state = 1;
-        if (hint) hint.textContent = "再点一次确认进入 · 按 Esc 返回";
+        if (hint) hint.textContent = "选择一张卡片，进入该作者的一面 · 按 Esc 收起";
       } else if (state === 1) {
         e.preventDefault();
         if (card) {
           enter(card.dataset.face);
         } else {
-          /* 点击空白：回到 S0（360ms 反向） */
+          /* 点击空白：收回叠牌 */
           stage.classList.remove("s1");
+          stage.classList.add("s0");
+          stage.dataset.entryState = "folded";
           cards.forEach(function (c) { c.classList.remove("is-selected"); });
           state = 0;
-          if (hint) hint.textContent = "选择一张卡片，进入该作者的一面";
+          if (hint) hint.textContent = "点击卡片，展开两位作者";
         }
       }
     });
@@ -177,9 +180,11 @@
     doc.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && state === 1) {
         stage.classList.remove("s1");
+        stage.classList.add("s0");
+        stage.dataset.entryState = "folded";
         cards.forEach(function (c) { c.classList.remove("is-selected"); });
         state = 0;
-        if (hint) hint.textContent = "选择一张卡片，进入该作者的一面";
+        if (hint) hint.textContent = "点击卡片，展开两位作者";
       }
     });
   }

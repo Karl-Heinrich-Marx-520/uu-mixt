@@ -84,7 +84,7 @@ for (const file of pages) {
   }
   /* 入口页必须有翻牌舞台与卡片 */
   if (route === '/') {
-    if (!/class="stage"/.test(html)) issues.push('入口页缺 .stage');
+    if (!/class="stage(?:\s|\")/.test(html)) issues.push('入口页缺 .stage');
     const cards = (html.match(/class="entry-card entry-card--/g) || []).length;
     if (cards !== 2) issues.push(`入口页卡片数=${cards}（期望 2）`);
   }

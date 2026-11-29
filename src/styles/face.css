@@ -296,7 +296,7 @@ body[data-face="shared"] {
   filter: brightness(1.15);   /* 用户反馈：入口页背景提亮 */
 }
 .entry-veil { z-index: -1; background: rgba(245, 246, 248, 0.55); }
-html[data-mode="dark"] .entry-veil { background: rgba(13, 18, 29, 0.66); }
+html[data-mode="dark"] .entry-veil { background: rgba(13, 18, 29, 0.38); }
 /* 有背景图时，把次级文字压深一档，保证 WCAG AA（≥ 4.5:1） */
 body.entry-has-bg .entry-sub,
 body.entry-has-bg .entry-hint { color: var(--text-1); }

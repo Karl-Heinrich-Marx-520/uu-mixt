@@ -100,7 +100,7 @@ const publishedISO = d.date instanceof Date ? d.date.toISOString() : String(d.da
           {showCategory && (catSlug
             ? <a class="chip chip--cat" href={`/${face}/categories/#cat-${catSlug}`}>{d.category}</a>
             : <span class="chip chip--cat">{d.category}</span>)}
-          <h1>{d.title}</h1>
+          <h1 data-pet-article-title={d.title}>{d.title}</h1>
           <div class="article-meta">
             <span class="author"><img src={avatarUrl(face as Face)} alt="" width="26" height="26">{me.name}</span>
             <span class="dot" aria-hidden="true">|</span>

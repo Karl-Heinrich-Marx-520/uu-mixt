@@ -35,12 +35,20 @@ try {
   }
   await page.setViewportSize({width:1440,height:1000});
   await page.goto(base + '/');
-  await page.locator('.entry-card--uu').click();
-  expect(await page.locator('.stage.s1').count(), 'entry selects author before transition');
+  await page.locator('.entry-card--uu').evaluate(e => e.click());
+  expect(await page.locator('.stage.s1').count(), 'entry expands folded author cards');
+  const selectedRotation = await page.locator('.entry-card--uu').evaluate(e => getComputedStyle(e).transform);
+  expect(selectedRotation !== 'none', 'expanded author cards remain tilted');
+  await page.locator('.entry-card--mixt').evaluate(e => e.click());
+  expect(await page.locator('.stage.s2').count(), 'second click flips selected author card');
+  await page.waitForTimeout(1500);
+  await page.goto(base + '/'); await page.waitForLoadState('networkidle');
+  await page.locator('.entry-card--uu').evaluate(e => e.click());
   await page.keyboard.press('Escape');
-  expect(await page.locator('.stage.s1').count() === 0, 'entry selection cancels with Escape');
-  await page.locator('.entry-card--mixt').click();
-  await page.locator('.entry-card--mixt').click();
+  expect(await page.locator('.stage.s0').count() === 1, 'Escape folds author cards');
+  await page.locator('.entry-card--uu').evaluate(e => e.click());
+  await page.locator('.entry-card--mixt').evaluate(e => e.click());
+  expect(await page.locator('.stage.s2').count(), 'second click selects and flips Mixt card');
   await page.waitForURL('**/mixt/');
   expect(true, 'entry transition arrives at selected author');
 

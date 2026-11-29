@@ -67,6 +67,14 @@ try{
     }
   }
   await page.setViewportSize({width:1440,height:1000});
+  await loaded('/');
+  await page.locator('.entry-card--uu').click();
+  pass('entry expands the folded card pair', await page.locator('.stage.s1').count() === 1);
+  await page.locator('.entry-card--mixt').click();
+  pass('second entry click starts selected card flip', await page.locator('.stage.s2').count() === 1);
+  await page.waitForURL('**/mixt/');
+  await page.waitForLoadState('networkidle');
+  pass('selected entry card arrives at Mixt', await page.locator('body').getAttribute('data-face') === 'mixt');
   await loaded('/uu/');
   const card=page.locator('.post-card').first();
   await card.scrollIntoViewIfNeeded();
